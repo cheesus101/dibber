@@ -1,0 +1,312 @@
+id: do-it-again
+title: Do it again
+minutes: 9
+idea: A for loop runs its indented lines a set number of times.
+
+steps:
+  - id: first-walk
+    type: grid
+    concept: steps-in-order
+    prompt: 'Dibber obeys one instruction at a time, from top to bottom. Get it to the marked spot and plant a seed there.'
+    skills: [forward(), plant()]
+    plots:
+      - '>..o'
+    solutions:
+      - |
+        forward()
+        forward()
+        forward()
+        plant()
+      - |
+        for step in range(3):
+            forward()
+        plant()
+    misconceptions:
+      - when: { missed: true, code: '(?<![\s\S])\s*(forward\(\)\s*){2}plant\(\)' }
+        example: |
+          forward()
+          forward()
+          plant()
+        say: 'One short. Count the squares it has to *enter*, including the last one, but not the one it starts on.'
+      - when: { halted: edge }
+        example: |
+          forward()
+          forward()
+          forward()
+          forward()
+          plant()
+        say: 'One too many, and it reached the edge. Count the squares between Dibber and the spot again.'
+      - when: { missed: true, code: '^\s*(forward|plant)\s*$' }
+        example: |
+          forward
+          forward
+          forward
+          plant
+        say: 'Nothing happened. The brackets are what make an instruction run. Without them, Python only looks at its name.'
+    explain: 'The brackets tell Python to do it now. `print` works the same way, only with something inside the brackets.'
+    hints:
+      nudge: 'How many squares does Dibber have to move?'
+      clue: 'Write one instruction on each line. Move until it’s on the mark, then plant.'
+      worked: 'It’s three squares away, so move three times and then plant.'
+
+  - id: three-beeps
+    type: predict
+    concept: for-repeats
+    prompt: 'Here’s how to repeat something without writing it out each time. What does this print?'
+    code: |
+      for turn in range(3):
+          print("Beep")
+      print("Done")
+    answer: |-
+      Beep
+      Beep
+      Beep
+      Done
+    choices: ["Beep\nDone", "Beep\nDone\nBeep\nDone\nBeep\nDone", "Beep 3\nDone", "Beep\nBeep\nBeep\nDone"]
+    misconceptions:
+      - answer: "Beep\nDone"
+        say: '`range(3)` is there for a reason. How many times might the indented line run?'
+      - answer: "Beep\nDone\nBeep\nDone\nBeep\nDone"
+        say: 'Look at how line 3 starts. Does it belong to the loop?'
+      - answer: "Beep 3\nDone"
+        say: 'The 3 isn’t printed. It tells Python how many times to do something.'
+    explain: 'This is a **loop**. The indented lines run once for each turn, then the program carries on below. The rule about indentation is the same as for `if`.'
+    hints:
+      nudge: 'Which line belongs to the loop, and which doesn’t?'
+      clue: '`range(3)` gives three turns. The indented line runs on every one of them.'
+      worked: 'The beep comes three times, then the last line runs once.'
+
+  - id: long-row
+    type: grid
+    concept: for-repeats
+    prompt: 'A longer row. This time Dibber only has room for 3 lines of code.'
+    skills: [forward(), plant()]
+    plots:
+      - '>.......o'
+    room: 3
+    solutions:
+      - |
+        for step in range(8):
+            forward()
+        plant()
+      - |
+        for _ in range(8): forward()
+        plant()
+    misconceptions:
+      - when: { stray: true, code: 'forward\(\)\n[ \t]+plant\(\)' }
+        example: |
+          for step in range(8):
+              forward()
+              plant()
+        say: 'It planted a seed on every square. Planting should happen once, after the loop. What decides which lines belong to it?'
+      - when: { missed: true, code: 'range\(7\)' }
+        example: |
+          for step in range(7):
+              forward()
+          plant()
+        say: 'One square short. Count the squares it has to enter, including the marked one.'
+      - when: { halted: edge }
+        example: |
+          for step in range(9):
+              forward()
+          plant()
+        say: 'It ran out of plot. Don’t count the square Dibber starts on.'
+      - when: { error: IndentationError }
+        example: |
+          for step in range(8):
+          forward()
+          plant()
+        say: 'A line ending in a colon needs an indented line under it. Which instruction should repeat?'
+    explain: 'Three lines would do for a row of 800, too. Only the number would change.'
+    hints:
+      nudge: 'Most of the job is one instruction, over and over.'
+      clue: 'Put `forward()` in a loop. Planting happens only once, so it goes below, not indented.'
+      worked: 'The spot is eight squares away. Loop eight times, moving each time, then plant.'
+
+  - id: copy-check
+    type: predict
+    concept: block-repeats-together
+    prompt: 'Two lines are indented now. In what order do the words appear?'
+    code: |
+      for turn in range(2):
+          print("Copy")
+          print("Check")
+    answer: |-
+      Copy
+      Check
+      Copy
+      Check
+    choices: ["Copy\nCheck\nCopy\nCheck", "Copy\nCopy\nCheck\nCheck", "Copy\nCheck", "Copy\nCopy\nCheck"]
+    misconceptions:
+      - answer: "Copy\nCopy\nCheck\nCheck"
+        say: 'That would repeat each line by itself. The loop repeats the whole block. What does one full turn look like?'
+      - answer: "Copy\nCheck"
+        say: 'That’s one turn. How many are there?'
+      - answer: "Copy\nCopy\nCheck"
+        say: 'Both lines are indented by the same amount, so both belong to the loop.'
+    explain: 'Python runs the whole block, goes back to the top, and runs it all again. That’s how a script can deal with one file fully before starting the next.'
+    hints:
+      nudge: 'Write down what happens in the first turn only.'
+      clue: 'A turn is every indented line, in order. Then the next turn starts from the top.'
+      worked: 'The first turn prints both words. So does the second.'
+
+  - id: doubling
+    type: trace
+    concept: change-each-turn
+    prompt: 'A chain message: each time round, twice as many people get it. Watch `people` change.'
+    code: |
+      people = 1
+      for turn in range(4):
+          people = people * 2
+      print(people)
+    asks:
+      - line: 3
+        variable: people
+        question: 'What will `people` be after this first turn?'
+        misconceptions:
+          - answer: '1'
+            say: 'That’s where it starts. Line 3 doubles it.'
+      - line: 3
+        visit: 3
+        variable: people
+        question: 'This is the third turn. What will it be now?'
+        misconceptions:
+          - answer: '6'
+            say: 'It isn’t adding 2 each time. Take the value on the label and double it.'
+          - answer: '3'
+            say: 'That’s the number of the turn. What’s on the label, and what does line 3 do to it?'
+      - line: 4
+        question: 'And at the end?'
+        misconceptions:
+          - answer: '8'
+            say: 'That was after three turns. How many does `range(4)` give?'
+          - answer: '32'
+            say: 'That’s one doubling too many.'
+    explain: 'Each turn starts with whatever the last one left behind. That’s what makes loops powerful: small steps build up.'
+    hints:
+      nudge: 'Look at the `people` label before each turn.'
+      clue: 'Each turn doubles the current value, not the original one.'
+      worked: 'It goes 2, 4, 8, 16: one doubling for each turn.'
+
+  - id: too-many-saves
+    type: fix
+    concept: for-repeats
+    prompt: 'This should print `Copied` once for each copy, then `All done` a single time at the end. Mend it.'
+    starter: |
+      copies = 3
+      for turn in range(copies):
+          print("Copied")
+          print("All done")
+    solutions:
+      - |
+        copies = 3
+        for turn in range(copies):
+            print("Copied")
+        print("All done")
+      - |
+        copies = 3
+        print("Copied\n" * copies + "All done")
+    tests:
+      - name: Three copies, then done
+        output: |-
+          Copied
+          Copied
+          Copied
+          All done
+      - name: Works for one copy
+        given: { copies: 1 }
+        output: |-
+          Copied
+          All done
+      - name: Works for five
+        given: { copies: 5 }
+        output: |-
+          Copied
+          Copied
+          Copied
+          Copied
+          Copied
+          All done
+    misconceptions:
+      - when: { output: "Copied\nAll done\nCopied\nAll done\nCopied\nAll done" }
+        example: |
+          copies = 3
+          for turn in range(copies):
+              print("Copied")
+              print("All done")
+        say: '`All done` still comes up every turn. What makes a line part of the loop?'
+      - when: { error: IndentationError }
+        example: |
+          copies = 3
+          for turn in range(copies):
+          print("Copied")
+          print("All done")
+        say: 'Now nothing belongs to the loop. One of these lines should.'
+      - when: { output: "All done\nCopied\nCopied\nCopied" }
+        example: |
+          copies = 3
+          print("All done")
+          for turn in range(copies):
+              print("Copied")
+        say: 'It appears just once now, but too soon.'
+    explain: 'The only difference between “every time” and “once at the end” is four spaces.'
+    hints:
+      nudge: 'Which lines should repeat, and which shouldn’t?'
+      clue: 'A line leaves the loop when it’s no longer indented.'
+      worked: 'Take the four spaces off the front of the last line.'
+
+  - id: every-other
+    type: grid
+    concept: block-repeats-together
+    prompt: 'Every other square needs a seed. Dibber has room for just 4 lines. Look for the part that repeats.'
+    skills: [forward(), plant()]
+    plots:
+      - '>o.o.o.o.'
+    room: 4
+    solutions:
+      - |
+        for turn in range(4):
+            forward()
+            plant()
+            forward()
+      - |
+        for turn in range(4): forward(); plant(); forward()
+    misconceptions:
+      - when: { stray: true, code: 'range\(\d+\):\s*forward\(\)\s*plant\(\)\s*(?![\s\S])' }
+        example: |
+          for turn in range(8):
+              forward()
+              plant()
+        say: 'It planted on every square. After each seed there’s a bare square to cross.'
+      - when: { stray: true, code: 'forward\(\)\s*forward\(\)\s*plant\(\)' }
+        example: |
+          for turn in range(4):
+              forward()
+              forward()
+              plant()
+        say: 'The seeds are all one square out. Where’s the first spot, compared with where Dibber starts?'
+      - when: { missed: true, code: 'range\([123]\)' }
+        example: |
+          for turn in range(3):
+              forward()
+              plant()
+              forward()
+        say: 'The pattern’s right. It needs to run more times. Count the spots.'
+      - when: { halted: edge }
+        example: |
+          for turn in range(8):
+              forward()
+              plant()
+              forward()
+        say: 'The pattern’s right, but it ran too many times. Each turn covers *two* squares.'
+    explain: 'Find the smallest piece that repeats, write that, then count how many you need. That’s the whole art of loops.'
+    hints:
+      nudge: 'Say what Dibber does for the first two squares. Then the next two.'
+      clue: 'One turn covers two squares: a spot, then a bare one. How many of those pairs are there?'
+      worked: 'Four times over: move, plant, move.'
+
+recap:
+  - '`for turn in range(4):` runs its indented lines four times.'
+  - The whole block runs, then starts again from the top.
+  - Each turn carries on from what the last one left.
+  - Lines that aren’t indented run once, after the loop.

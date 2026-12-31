@@ -1,0 +1,263 @@
+id: text-or-number
+title: Text that looks like a number
+minutes: 8
+idea: Quote marks make a value text. The same symbol does different things to text and to numbers.
+
+steps:
+  - id: joining
+    type: predict
+    concept: joining-text
+    prompt: 'You’ve used `+` on numbers. What does it do to two pieces of text?'
+    code: |
+      first = "back"
+      second = "up"
+      print(first + second)
+    answer: backup
+    choices: [backup, back up, back + up, first + second]
+    misconceptions:
+      - answer: back up
+        say: 'Nearly. Python joins exactly what you give it. Is there a space inside either pair of quote marks?'
+      - answer: back + up
+        say: 'The `+` is an instruction, so Python carries it out. It isn’t shown on screen.'
+      - answer: first + second
+        say: '`first` and `second` have no quote marks here, so Python looks up what they stand for.'
+    explain: 'With text, `+` joins the two pieces end to end and adds nothing in between. Programmers call a piece of text a **string**.'
+    hints:
+      nudge: Swap each name for its value, then think about what adding text could mean.
+      clue: 'It sticks the second piece straight on to the end of the first.'
+      worked: 'The two halves join with no gap, making one word.'
+
+  - id: twenty-and-five
+    type: predict
+    concept: digits-as-text
+    prompt: 'Two values copied from a spreadsheet. Type exactly what this prints.'
+    code: |
+      rows = "20"
+      extra = "5"
+      print(rows + extra)
+    answer: '205'
+    misconceptions:
+      - answer: '25'
+        say: 'It would be, if these were numbers. Look at what’s around the 20 and the 5.'
+      - answer: 20 5
+        say: '`+` doesn’t add a space. It joins them exactly as they are.'
+      - answer: '"205"'
+        say: 'Right digits. `print` leaves the quote marks off.'
+    explain: 'Quote marks make it text, even when it’s all digits. So Python joined them instead of adding them up.'
+    hints:
+      nudge: 'Compare how 20 is written here with how you’ve written numbers before.'
+      clue: 'Both values are in quote marks, so to Python they’re text, like "back" and "up".'
+      worked: 'Join the two pieces of text end to end, with nothing between.'
+
+  - id: two-sevens
+    type: trace
+    concept: digits-as-text
+    prompt: 'One of these sevens is text and the other is a number. `*` works on both, but not in the same way.'
+    code: |
+      label = "7"
+      line = label * 3
+      count = 7
+      total = count * 3
+      print(line, total)
+    asks:
+      - line: 2
+        variable: line
+        question: What will `line` be?
+        misconceptions:
+          - answer: '21'
+            say: '`label` is text, so Python can’t do arithmetic with it. If `+` joins text, what might `*` do?'
+          - answer: '7 7 7'
+            say: 'You have the idea. But, as with `+`, nothing is added in between.'
+          - answer: label * 3
+            say: 'Python does carry this out. Multiplying text is allowed. What could three lots of it look like?'
+      - line: 4
+        variable: total
+        question: What about `total`?
+        misconceptions:
+          - answer: '777'
+            say: 'That’s what happened to the text. `count` has no quote marks.'
+    explain: 'The kind of value decides what a symbol does. Three lots of the text "7" is "777". Three lots of the number 7 is 21.'
+    hints:
+      nudge: 'Check for quote marks on line 1 and line 3.'
+      clue: '`"ab" * 2` would give `"abab"`. Do the same with this text.'
+      worked: 'Text is repeated: write the 7 three times in a row. The number is multiplied as usual.'
+
+  - id: build-a-name
+    type: arrange
+    concept: joining-text
+    prompt: 'Arrange the lines so the program prints `report-final.pdf`.'
+    lines:
+      - name = "report"
+      - name = name + "-final"
+      - name = name + ".pdf"
+      - print(name)
+    start: [2, 1, 3, 0]
+    tests:
+      - name: Prints the whole file name
+        output: report-final.pdf
+    misconceptions:
+      - when: { output: report.pdf-final }
+        example: [0, 2, 1, 3]
+        say: 'Every piece is there, but each one sticks on to the end. Which piece should go on last?'
+      - when: { error: NameError }
+        example: [1, 0, 2, 3]
+        say: 'The top line uses `name` before it has a value. Which line works without needing it first?'
+      - when: { output: report-final }
+        example: [0, 1, 3, 2]
+        say: 'Part of the name goes on after `print` has already run, so it’s never seen.'
+    explain: 'Line 2 takes the old `name`, sticks something on the end, and gives the result the same name. Programs often build text up like this.'
+    hints:
+      nudge: 'Read the finished name from left to right. In what order do its parts appear?'
+      clue: 'New text always goes on the end, so add the parts in reading order.'
+      worked: 'Start with report, add the middle part, add the ending, then print.'
+
+  - id: wrong-kind
+    type: fix
+    concept: digits-as-text
+    prompt: 'This should add up the storage you’re using, in GB. It says 402. Make it say 42.'
+    starter: |
+      used = "40"
+      new = "2"
+      print(used + new)
+    solutions:
+      - |
+        used = 40
+        new = 2
+        print(used + new)
+      - |
+        used = 40
+        new = 2
+        total = used + new
+        print(total)
+      - |
+        used = "40"
+        new = "2"
+        print(int(used) + int(new))
+    tests:
+      - name: Adds 40 and 2
+        output: '42'
+      - name: Still works when the numbers change
+        given: { used: 7, new: 9 }
+        output: '16'
+    misconceptions:
+      - when: { error: TypeError }
+        example: |
+          used = 40
+          new = "2"
+          print(used + new)
+        say: 'You’ve fixed one of them. Now Python has a number and some text, and `+` can’t mix the two.'
+      - when: { output: '402' }
+        example: |
+          used = "40"
+          new = "2"
+          total = used + new
+          print(total)
+        say: 'Still joining, not adding. What tells Python that 40 is text?'
+      - when: { output: 'used + new' }
+        example: |
+          used = "40"
+          new = "2"
+          print("used + new")
+        say: 'Quote marks turn the sum itself into text. The trouble is quote marks where they don’t belong, so you need fewer.'
+    explain: 'If you’ll do sums with it, leave the quote marks off. Phone numbers and postcodes are better as text, because you never add them up.'
+    hints:
+      nudge: 'The sum on line 3 is fine. Look at the two values it’s given.'
+      clue: 'Both values are text because of the marks around them.'
+      worked: 'Take the quote marks off both values, so that Python treats them as numbers.'
+
+  - id: slash-between
+    type: fill
+    concept: joining-text
+    prompt: 'A script needs the full path to a photo, which should be `photos/cat.jpg`. Fill the gap.'
+    template: |
+      folder = "photos"
+      file = "cat.jpg"
+      path = folder + [[middle]] + file
+      print(path)
+    solutions:
+      - { middle: '"/"' }
+      - { middle: "'/'" }
+    tests:
+      - name: Builds photos/cat.jpg
+        output: photos/cat.jpg
+      - name: Works for another folder and file
+        given: { folder: music, file: song.mp3 }
+        output: music/song.mp3
+    misconceptions:
+      - when: { error: SyntaxError, code: '\+\s*/\s*\+' }
+        example: { middle: '/' }
+        say: 'A bare `/` means divide. Here it’s a character to add to the text. How do you tell Python something is text?'
+      - when: { output: photos / cat.jpg }
+        example: { middle: '" / "' }
+        say: 'Python kept your spaces, because everything inside quote marks counts. The path shouldn’t have any.'
+      - when: { output: photoscat.jpg }
+        example: { middle: '""' }
+        say: 'Nothing was added between the two. Which character should separate a folder from a file?'
+    explain: 'Spaces and symbols inside quote marks are part of the text. Outside them, a symbol is an instruction.'
+    hints:
+      nudge: 'Compare the path you want with `folder` and `file`. What’s missing?'
+      clue: 'It’s a single character, and it needs to be text.'
+      worked: 'Put a slash between quote marks, with no spaces.'
+
+  - id: dated-file
+    type: write
+    concept: joining-text
+    prompt: 'Start with `name` as the text `"budget"` and `year` as the text `"2026"`. Join them to print `budget-2026.xlsx`.'
+    solutions:
+      - |
+        name = "budget"
+        year = "2026"
+        print(name + "-" + year + ".xlsx")
+      - |
+        name = "budget"
+        year = "2026"
+        file = name + "-"
+        file = file + year
+        file = file + ".xlsx"
+        print(file)
+      - |
+        name = "budget"
+        year = "2026"
+        print(f"{name}-{year}.xlsx")
+    tests:
+      - name: Prints the file name
+        output: budget-2026.xlsx
+      - name: Works for another name and year
+        given: { name: sales, year: '2024' }
+        output: sales-2024.xlsx
+    misconceptions:
+      - when: { error: TypeError, code: 'year\s*=\s*\d' }
+        example: |
+          name = "budget"
+          year = 2026
+          print(name + "-" + year + ".xlsx")
+        say: 'Without quote marks, 2026 is a number, and `+` can’t join a number to text. The task asks for text.'
+      - when: { output: 'budget - 2026 .xlsx' }
+        example: |
+          name = "budget"
+          year = "2026"
+          print(name, "-", year, ".xlsx")
+        say: 'Commas in `print` put a space between each piece. What joins text without a gap?'
+      - when: { output: budget2026.xlsx }
+        example: |
+          name = "budget"
+          year = "2026"
+          print(name + year + ".xlsx")
+        say: 'So close. Compare it with the name you want, one character at a time.'
+      - when: { error: SyntaxError, code: '\.xlsx(?!["''])' }
+        example: |
+          name = "budget"
+          year = "2026"
+          print(name + "-" + year + .xlsx)
+        say: 'The ending is text too, dot included, so it needs quote marks.'
+    explain: 'The names stand for the parts that change. The parts that never change sit in quote marks.'
+    hints:
+      nudge: 'Split the name you want into four pieces. Two of them already have names.'
+      clue: 'Join `name`, a dash, `year` and the ending with `+`. The dash and the ending need quote marks.'
+      worked: 'Make the two names, then print them joined with a dash between and the ending last.'
+
+recap:
+  - Anything in quote marks is text, even if it’s all digits.
+  - '`+` adds numbers but joins text. `*` multiplies numbers but repeats text.'
+  - '`+` can’t mix text and numbers.'
+  - Leave quote marks off anything you’ll do sums with.

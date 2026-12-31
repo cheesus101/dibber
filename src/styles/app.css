@@ -76,7 +76,7 @@ h1, h2, p, ul, ol, pre, fieldset { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1.1; }
 h1:focus { outline: none; }
-code, pre { font-family: var(--mono); }
+code, pre { font-family: var(--mono); white-space: pre-wrap; }
 p code, li code, legend code {
   padding: 0.05em 0.3em;
   border-radius: 5px;
@@ -277,6 +277,30 @@ p code, li code, legend code {
 }
 .gap:focus { border-style: solid; }
 .gap:disabled { border-style: solid; border-color: #58b368; opacity: 1; -webkit-text-fill-color: var(--code-ink); }
+
+/* Grid puzzles */
+.field { display: grid; gap: 10px; justify-items: center; }
+.plot-tabs { display: flex; gap: 8px; justify-self: start; }
+.plot-tabs button { min-height: 42px; padding: 0 14px; border: 2px solid var(--line); border-radius: 11px; background: var(--bg); color: var(--ink); font: 700 16px/1 var(--display); cursor: pointer; }
+.plot-tabs button[aria-pressed='true'] { border-color: var(--ink); background: var(--surface); }
+.plot-view { display: block; width: 100%; max-height: 300px; }
+.pl-bed { fill: var(--soil); }
+.pl-square { fill: color-mix(in srgb, var(--soil-light) 60%, var(--soil)); }
+.pl-rock { fill: #a79fb0; }
+.pl-rock-light { fill: none; stroke: #ddd6e3; stroke-width: 3; stroke-linecap: round; }
+.pl-spot { fill: none; stroke: #ffcf5e; stroke-width: 3; stroke-dasharray: 5 4; }
+.pl-sprout { animation: grow 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.pl-dibber { transition: transform 0.2s ease-in-out; }
+.pl-dig { animation: dig 0.25s ease-in-out; }
+.pl-bump { animation: bump 0.3s ease-in-out; }
+@keyframes dig { 50% { transform: scale(0.82); } }
+@keyframes bump { 35% { transform: translateY(-9px); } 65% { transform: translateY(3px); } }
+.field-note { color: var(--muted); text-align: center; }
+.skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 18px; margin: 0; font-size: 16px; }
+.skills div { display: flex; align-items: baseline; gap: 10px; }
+.skills dt { flex: none; }
+.skills code { padding: 0.05em 0.3em; border-radius: 5px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.skills dd { margin: 0; color: var(--muted); }
 
 /* Editor */
 .editor > div:first-child { overflow: hidden; border-radius: 16px; background: var(--code-bg); }

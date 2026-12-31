@@ -1,0 +1,351 @@
+id: first-match-wins
+title: One of several
+minutes: 9
+idea: In a chain of if, elif and else, only the first true question counts.
+
+steps:
+  - id: three-sizes
+    type: predict
+    concept: elif-chains
+    prompt: '`elif` is short for “else if”. It asks another question, but only if the ones above said no. What does this print?'
+    code: |
+      size = 50
+      if size > 100:
+          print("Large")
+      elif size > 10:
+          print("Medium")
+      else:
+          print("Small")
+    answer: Medium
+    choices: [Large, Medium, Small, "Medium\nSmall"]
+    misconceptions:
+      - answer: Large
+        say: 'Is 50 greater than 100? If not, Python moves on to the next question.'
+      - answer: Small
+        say: 'It would only get that far if both questions said no. Try the second one.'
+      - answer: "Medium\nSmall"
+        say: '`else` means “otherwise”. Once a question has said yes, is there any “otherwise” left?'
+    explain: 'Python goes down the chain, runs the first block whose question is true, then skips the rest.'
+    hints:
+      nudge: 'Ask the questions in order, from the top. Stop at the first yes.'
+      clue: 'The first question says no for 50, so Python goes on to the second.'
+      worked: 'Fifty isn’t over 100, but it is over 10.'
+
+  - id: progress-words
+    type: fill
+    concept: elif-chains
+    prompt: 'Fill both gaps so the program prints `Finished` at 100, `Under way` between 1 and 99, and `Not started` at 0.'
+    template: |
+      done = 40
+      if done == 100:
+          print("Finished")
+      [[middle]] done > 0:
+          print("Under way")
+      [[last]]
+          print("Not started")
+    solutions:
+      - { middle: elif, last: 'else:' }
+      - { middle: elif, last: 'elif done <= 0:' }
+    tests:
+      - name: 40 is under way
+        output: Under way
+      - name: 100 is finished
+        given: { done: 100 }
+        output: Finished
+      - name: 0 is not started
+        given: { done: 0 }
+        output: Not started
+    misconceptions:
+      - when: { output: "Finished\nUnder way" }
+        example: { middle: if, last: 'else:' }
+        say: 'At 100 it prints two messages, because a second `if` starts a fresh question. You want it to join the chain.'
+      - when: { error: SyntaxError, code: '^else (if|done)' }
+        example: { middle: else if, last: 'else:' }
+        say: 'That’s how you’d say it aloud. Python squashes it into one short word.'
+      - when: { error: SyntaxError, message: "expected ':'", code: '^else(?!:)' }
+        example: { middle: elif, last: else }
+        say: 'Right word. What does every line that starts a block end with?'
+    explain: '`else` takes no question, because it catches whatever is left. It’s always last.'
+    hints:
+      nudge: 'Look back at the program in the last step. Which words sat in these places?'
+      clue: 'The middle one asks another question. The last one catches everything else, and needs a colon.'
+      worked: 'The middle word is “else if” squashed together. The last is “otherwise”, with a colon.'
+
+  - id: chain-or-not
+    type: trace
+    concept: chain-or-separate
+    prompt: 'A photo site gives out stars. Notice which lines say `if` and which say `elif`.'
+    code: |
+      stars = 0
+      views = 900
+      if views > 100:
+          stars = stars + 1
+      if views > 500:
+          stars = stars + 1
+      elif views > 50:
+          stars = stars + 5
+      print(stars)
+    asks:
+      - line: 6
+        variable: stars
+        question: 'Line 6 is next. What will `stars` be?'
+        misconceptions:
+          - answer: '1'
+            say: 'That’s what it is already. Line 6 adds another.'
+      - line: 9
+        question: 'And what does line 9 print?'
+        misconceptions:
+          - answer: '7'
+            say: '900 is over 50, but did Python ever ask? Line 7 belongs to the chain that starts on line 5.'
+          - answer: '6'
+            say: 'Follow the highlighted lines. Was line 8 ever one of them?'
+    explain: 'There are two chains. The first `if` stands alone. Lines 5 to 8 are one chain, so a yes on line 5 meant line 7 was never asked.'
+    hints:
+      nudge: 'Every `if` starts a new chain. An `elif` belongs to the one above.'
+      clue: 'Within a chain, only one block can run. Separate chains don’t affect each other.'
+      worked: 'One star comes from the first `if`, and one from the second. The `elif` is skipped.'
+
+  - id: too-big-for-big
+    type: predict
+    concept: order-of-questions
+    prompt: 'What label does a 300 MB file get?'
+    code: |
+      mb = 300
+      if mb > 100:
+          label = "big"
+      elif mb > 200:
+          label = "huge"
+      else:
+          label = "small"
+      print(label)
+    answer: big
+    misconceptions:
+      - answer: huge
+        say: '300 is over 200, that’s true. But when does Python stop asking questions?'
+      - answer: "big\nhuge"
+        say: 'Only one block in a chain ever runs.'
+      - answer: small
+        say: '`else` is only for when every question says no.'
+      - answer: '"big"'
+        say: 'Right word. `print` leaves the quote marks off.'
+    explain: 'Python doesn’t look for the best match, only the first. In this order, nothing can ever be called huge.'
+    hints:
+      nudge: 'Ask the questions one at a time, from the top.'
+      clue: 'As soon as one says yes, Python skips the rest of the chain.'
+      worked: 'The first question, over 100, already says yes for 300.'
+
+  - id: every-size-medium
+    type: fix
+    concept: order-of-questions
+    prompt: 'Over 500 MB should be `Large`, over 10 should be `Medium`, and the rest `Small`. But this 900 MB file comes out as medium. Mend it.'
+    starter: |
+      size = 900
+      if size > 10:
+          print("Medium")
+      elif size > 500:
+          print("Large")
+      else:
+          print("Small")
+    solutions:
+      - |
+        size = 900
+        if size > 500:
+            print("Large")
+        elif size > 10:
+            print("Medium")
+        else:
+            print("Small")
+      - |
+        size = 900
+        if size <= 10:
+            print("Small")
+        elif size <= 500:
+            print("Medium")
+        else:
+            print("Large")
+      - |
+        size = 900
+        if size > 10 and size <= 500:
+            print("Medium")
+        elif size > 500:
+            print("Large")
+        else:
+            print("Small")
+    tests:
+      - name: 900 is large
+        output: Large
+      - name: 50 is medium
+        given: { size: 50 }
+        output: Medium
+      - name: 3 is small
+        given: { size: 3 }
+        output: Small
+    misconceptions:
+      - when: { output: "Medium\nLarge" }
+        example: |
+          size = 900
+          if size > 10:
+              print("Medium")
+          if size > 500:
+              print("Large")
+          else:
+              print("Small")
+        say: 'Now it asks both questions, so it gives two answers. Keep the chain, and think about what it asks first.'
+      - when: { output: Medium, code: 'if size > 10:' }
+        example: |
+          size = 900
+          if size > 10:
+              print("Medium")
+          elif size > 500:
+              print("Large")
+          else:
+              print("Small")
+        say: 'Still medium. 900 is over 10, so the chain stops at the first question. Which should come first?'
+      - when: { output: Large, code: 'if size > 10:\s+print\("Large' }
+        example: |
+          size = 900
+          if size > 10:
+              print("Large")
+          elif size > 500:
+              print("Medium")
+          else:
+              print("Small")
+        say: 'That’s swapped the messages but not the questions, so a 50 MB file now counts as large.'
+    explain: 'When ranges overlap, put the strictest question first. Then each one only sees what the ones above let through.'
+    hints:
+      nudge: 'Which question is harder to say yes to?'
+      clue: 'Everything over 500 is over 10 as well. So the second question never gets its chance.'
+      worked: 'Swap the first two blocks, questions and messages together, and keep `if` at the top.'
+
+  - id: archive-order
+    type: arrange
+    concept: order-of-questions
+    prompt: 'Files over a year old get archived. Files over 30 days old get compressed. Newer ones are left alone. Arrange the lines.'
+    lines:
+      - days = 400
+      - 'if days > 365:'
+      - '    print("Archive")'
+      - 'elif days > 30:'
+      - '    print("Compress")'
+    start: [3, 2, 1, 4, 0]
+    tests:
+      - name: 400 days means archive
+        output: Archive
+      - name: 100 days means compress
+        given: { days: 100 }
+        output: Compress
+      - name: 5 days means nothing happens
+        given: { days: 5 }
+        output: ''
+    misconceptions:
+      - when: { output: Compress }
+        example: [0, 1, 4, 3, 2]
+        say: 'Each question needs its own message underneath. Which one goes with being over a year old?'
+      - when: { error: SyntaxError }
+        example: [0, 3, 4, 1, 2]
+        say: 'An `elif` can’t start a chain, because it means “else, if”. What does a chain start with?'
+      - when: { error: IndentationError }
+        example: [0, 1, 3, 2, 4]
+        say: 'A line that ends in a colon needs its indented line straight after it.'
+      - when: { error: NameError }
+        example: [1, 2, 3, 4, 0]
+        say: 'The questions use `days`, so it has to exist before they’re asked.'
+    explain: 'There’s no `else` this time, and that’s fine. If every question says no, nothing in the chain runs.'
+    hints:
+      nudge: 'Find the line that starts a chain, and the one that can only continue it.'
+      clue: 'The strictest question goes first. Each message goes under its own question.'
+      worked: 'Set the age, ask about a year, archive, then ask about 30 days, and compress.'
+
+  - id: shrink-photos
+    type: write
+    concept: elif-chains
+    prompt: 'Set `kb` to 4200, a photo’s size. Under 500, print `Keep`. From 500 up to 2999, print `Shrink a little`. From 3000 up, print `Shrink a lot`.'
+    solutions:
+      - |
+        kb = 4200
+        if kb < 500:
+            print("Keep")
+        elif kb < 3000:
+            print("Shrink a little")
+        else:
+            print("Shrink a lot")
+      - |
+        kb = 4200
+        if kb >= 3000:
+            print("Shrink a lot")
+        elif kb >= 500:
+            print("Shrink a little")
+        else:
+            print("Keep")
+      - |
+        kb = 4200
+        if kb < 500:
+            print("Keep")
+        elif kb >= 500 and kb <= 2999:
+            print("Shrink a little")
+        elif kb >= 3000:
+            print("Shrink a lot")
+    tests:
+      - name: 4200 shrinks a lot
+        output: Shrink a lot
+      - name: 200 is kept
+        given: { kb: 200 }
+        output: Keep
+      - name: Exactly 500 shrinks a little
+        given: { kb: 500 }
+        output: Shrink a little
+      - name: Exactly 3000 shrinks a lot
+        given: { kb: 3000 }
+        output: Shrink a lot
+    misconceptions:
+      - when: { output: "Keep\nShrink a little" }
+        example: |
+          kb = 4200
+          if kb < 500:
+              print("Keep")
+          if kb < 3000:
+              print("Shrink a little")
+          else:
+              print("Shrink a lot")
+        say: 'A 200 KB photo gets two answers. Which word joins a question on to the one above?'
+      - when: { output: Keep, code: 'kb\s*<=\s*500' }
+        example: |
+          kb = 4200
+          if kb <= 500:
+              print("Keep")
+          elif kb < 3000:
+              print("Shrink a little")
+          else:
+              print("Shrink a lot")
+        say: 'Look at a photo of exactly 500 KB. The task says *under* 500 is kept.'
+      - when: { output: Shrink a little, code: 'kb\s*(<=|>)\s*3000' }
+        example: |
+          kb = 4200
+          if kb < 500:
+              print("Keep")
+          elif kb <= 3000:
+              print("Shrink a little")
+          else:
+              print("Shrink a lot")
+        say: 'Look at a photo of exactly 3000 KB. Which group should it be in?'
+      - when: { output: Shrink a little, code: 'if kb\s*>=?\s*500' }
+        example: |
+          kb = 4200
+          if kb >= 500:
+              print("Shrink a little")
+          elif kb >= 3000:
+              print("Shrink a lot")
+          else:
+              print("Keep")
+        say: '4200 is over 500 too, so the chain stops early. Which question should come first?'
+    explain: 'Three groups need only two questions, because each `elif` already knows the ones above said no.'
+    hints:
+      nudge: 'Start from one end, the smallest or the largest, and work along.'
+      clue: 'Going up from the smallest, you only need the top edge of each group. The last group is everything else.'
+      worked: 'Ask whether it’s under 500, then whether it’s under 3000, then use `else`.'
+
+recap:
+  - Python takes the first true question in a chain and skips the rest.
+  - '`elif` joins the chain above. A new `if` starts another one.'
+  - When ranges overlap, ask the strictest question first.
+  - '`else` is optional, and catches whatever is left.'

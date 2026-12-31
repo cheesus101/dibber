@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { readCourse } from '../src/content/read.ts';
 import type { StepOf } from '../src/content/schema.ts';
-import { button, lesson, next, openLesson, playStep } from './play.ts';
+import { button, lesson, lessons, next, openLesson, playStep } from './play.ts';
 
 test('the whole lesson can be played, mistakes and all', async ({ page }) => {
   const problems: string[] = [];
@@ -18,7 +19,14 @@ test('the whole lesson can be played, mistakes and all', async ({ page }) => {
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lesson 1 is in the ground');
   await expect(page.getByText(`All ${lesson.steps.length} steps done.`)).toBeVisible();
-  await button(page, 'Back to the garden').click();
+
+  // It leads straight on to the second lesson, and the map remembers the first.
+  const second = lessons.find(({ id }) => id === readCourse().units[0]!.lessons[1])!;
+  await button(page, `Next: ${second.title}`).click();
+  await expect(page.locator(`[data-step="${second.steps[0]!.id}"]`)).toBeVisible();
+  await button(page, 'Leave lesson').click();
+  await expect(button(page, 'Start')).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(`^${lesson.title}, lesson 1, `) }).click();
   await expect(button(page, 'Do it again')).toBeVisible();
   expect(problems).toEqual([]);
 });
@@ -61,3 +69,18 @@ test('hints arrive one level at a time', async ({ page }) => {
   await expect(page.locator('.hint').first()).toContainText(hints.nudge.slice(0, 20));
   await expect(page.locator('.solution')).toBeVisible();
 });
+
+for (const other of lessons.filter(({ id }) => id !== lesson.id)) {
+  test(`${other.id} can be played from start to finish`, async ({ page }) => {
+    // Marking is tested on every device already. This is about each lesson's own content.
+    test.skip(test.info().project.name !== 'phone', 'one device is enough');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openLesson(page, other.id);
+    for (const step of other.steps) {
+      await playStep(page, step, { mistakes: false });
+      await next(page);
+    }
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await expect(page.getByText(`All ${other.steps.length} steps done`)).toBeVisible();
+  });
+}

@@ -1,0 +1,260 @@
+id: true-or-false
+title: Questions with two answers
+minutes: 8
+idea: A comparison is a question, and Python answers it with True or False.
+
+steps:
+  - id: is-it-bigger
+    type: predict
+    concept: comparisons
+    prompt: 'A program can ask questions. `>` means “is greater than”. What does this one print?'
+    code: |
+      free = 12
+      needed = 20
+      print(free > needed)
+    answer: 'False'
+    choices: ['True', 'False', 12 > 20, Nothing]
+    misconceptions:
+      - answer: 'True'
+        say: 'Read it as a question: is 12 greater than 20?'
+      - answer: 12 > 20
+        say: 'Python works the question out before printing, just as it would a sum. What’s the answer to it?'
+      - answer: Nothing
+        say: '`print` always shows something. It shows the answer to the question in its brackets.'
+    explain: 'Comparing two values gives `True` or `False`. These are values in their own right, called **Booleans**, and they’re neither text nor numbers.'
+    hints:
+      nudge: 'Swap both names for their values, then read line 3 aloud as a question.'
+      clue: 'The answer is one of two words, and it says whether the comparison holds.'
+      worked: 'Twelve isn’t greater than twenty, so the comparison doesn’t hold.'
+
+  - id: exactly-full
+    type: trace
+    concept: equal-or-not
+    prompt: 'This disk is exactly full. One `=` names a value, but two together, `==`, ask whether two values are equal.'
+    code: |
+      used = 45
+      quota = 45
+      over = used > quota
+      full = used == quota
+    asks:
+      - line: 3
+        variable: over
+        question: What will `over` be?
+        misconceptions:
+          - answer: 'True'
+            say: '`>` is strict. Is 45 actually greater than 45?'
+          - answer: '0'
+            say: 'That’s the difference between them. A comparison gives a yes or no, not an amount.'
+      - line: 4
+        variable: full
+        question: And `full`?
+        misconceptions:
+          - answer: '45'
+            say: 'A single `=` would hand over the value. `==` only asks a question. What are the possible answers?'
+          - answer: 'False'
+            say: 'Both names stand for 45. Are they equal?'
+    explain: 'The answer to a question can have a name, just like any other value. Exactly on the limit isn’t over it, which is where many bugs hide.'
+    hints:
+      nudge: 'Both values are the same. Think about which questions are true of two equal numbers.'
+      clue: '`>` needs the left side to be bigger, even if only slightly. `==` needs them to match.'
+      worked: 'Equal numbers aren’t greater than each other, but they are equal.'
+
+  - id: spot-changes
+    type: arrange
+    concept: equal-or-not
+    prompt: 'A backup script checks whether a file has changed size. `!=` means “is not equal to”. Arrange the lines so it prints `True`.'
+    lines:
+      - old = 340
+      - new = 512
+      - changed = old != new
+      - print(changed)
+    start: [3, 1, 2, 0]
+    alsoWorks:
+      - [1, 0, 2, 3]
+    tests:
+      - name: Prints True, because the sizes differ
+        output: 'True'
+    misconceptions:
+      - when: { error: NameError, message: changed }
+        example: [0, 1, 3, 2]
+        say: 'There’s nothing to print until the question has been asked.'
+      - when: { error: NameError }
+        example: [0, 2, 1, 3]
+        say: 'You can’t compare two things until both exist.'
+    explain: 'Many real backup tools start with this question. If nothing has changed, there’s nothing to copy.'
+    hints:
+      nudge: 'Which line asks the question, and what does it need?'
+      clue: 'Both sizes come first, in either order. Then ask, then print.'
+      worked: 'Set the old and new sizes, compare them, then print the answer.'
+
+  - id: five-and-five
+    type: predict
+    concept: same-kind-to-match
+    prompt: 'A form asked “How many copies?” and the answer arrived as `reply`. What does this print?'
+    code: |
+      reply = "5"
+      print(reply == 5)
+      print(int(reply) == 5)
+    answer: |-
+      False
+      True
+    choices: ["True\nTrue", "False\nFalse", "False\nTrue", "True\nFalse"]
+    misconceptions:
+      - answer: "True\nTrue"
+        say: 'They look the same to us. But look at how each 5 is written. Are they the same *kind* of value?'
+      - answer: "False\nFalse"
+        say: 'The first is right. In the second, `int()` has changed something before the question is asked.'
+      - answer: "True\nFalse"
+        say: 'It’s the other way about. Which line compares two values of the same kind?'
+    explain: 'Text never equals a number, even when they look alike. There’s no error, only a quiet `False`, so this one catches everybody.'
+    hints:
+      nudge: 'Check for quote marks around each 5.'
+      clue: 'Line 2 compares text with a number. Line 3 compares a number with a number.'
+      worked: 'Different kinds are never equal, so the first answer is no. After converting, they match.'
+
+  - id: enough-room
+    type: fill
+    concept: at-least-at-most
+    prompt: 'Fill the gap so `enough` is `True` when there’s at least as much free space as needed. `>=` means “greater than or equal to”, and `<=` is its opposite number.'
+    template: |
+      free = 50
+      needed = 50
+      enough = [[test]]
+      print(enough)
+    solutions:
+      - { test: free >= needed }
+      - { test: needed <= free }
+      - { test: not free < needed }
+    tests:
+      - name: Exactly enough counts
+        output: 'True'
+      - name: Slightly too little doesn’t
+        given: { free: 49 }
+        output: 'False'
+      - name: Plenty does
+        given: { free: 90 }
+        output: 'True'
+    misconceptions:
+      - when: { output: 'False', code: 'free\s*>\s*needed|needed\s*<\s*free' }
+        example: { test: free > needed }
+        say: 'With 50 free and 50 needed, the file would just fit. Your question says no to that.'
+      - when: { error: SyntaxError, code: '=>|=<' }
+        example: { test: free => needed }
+        say: 'Right symbols, wrong order. Say it aloud: greater than, *or equal to*.'
+      - when: { output: 'False', code: '==' }
+        example: { test: free == needed }
+        say: 'That’s only true when they match exactly. What if there’s more space than you need?'
+      - when: { output: 'True', code: 'free\s*<=|needed\s*>=' }
+        example: { test: free <= needed }
+        say: 'That asks whether there’s too little, or just enough. Swap the direction.'
+    explain: 'Choosing between `>` and `>=` comes down to one case: what should happen when they’re equal? Test that one first.'
+    hints:
+      nudge: 'Think about exactly 50 free. Should the answer be yes or no?'
+      clue: 'You need the symbol that allows equal values, with `free` on the bigger side.'
+      worked: 'Ask whether `free` is greater than or equal to `needed`.'
+
+  - id: ask-dont-tell
+    type: fix
+    concept: equal-or-not
+    prompt: 'This should print whether the file is a JPEG. Python stops with an error instead. Mend it.'
+    starter: |
+      ext = "jpg"
+      print(ext = "jpg")
+    solutions:
+      - |
+        ext = "jpg"
+        print(ext == "jpg")
+      - |
+        ext = "jpg"
+        is_jpeg = ext == "jpg"
+        print(is_jpeg)
+    tests:
+      - name: Prints True for jpg
+        output: 'True'
+      - name: Prints False for png
+        given: { ext: png }
+        output: 'False'
+    misconceptions:
+      - when: { error: TypeError, message: keyword }
+        example: |
+          ext = "jpg"
+          print(ext = "jpg")
+        say: 'A single `=` sets something. Line 2 needs to *ask* something. You’ve met the symbol for that.'
+      - when: { error: NameError, message: jpg }
+        example: |
+          ext = "jpg"
+          print(ext == jpg)
+        say: 'The symbol is right now. But `jpg` without quote marks is a name, and nothing is called that.'
+      - when: { output: ext == "jpg" }
+        example: |
+          ext = "jpg"
+          print('ext == "jpg"')
+        say: 'All of that is in quote marks, so Python just shows it. Only `jpg` is text.'
+      - when: { output: jpg }
+        example: |
+          ext = "jpg"
+          print(ext)
+        say: 'That shows the ending. The task is to say whether it’s a JPEG, so the answer is `True` or `False`.'
+    explain: 'One `=` tells, two ask. Mixing them up is the most common slip there is, and Python often catches it for you.'
+    hints:
+      nudge: 'Count the equals signs on line 2.'
+      clue: 'You’re asking whether two values are equal, not setting one.'
+      worked: 'Use two equals signs on line 2.'
+
+  - id: can-email-it
+    type: write
+    concept: at-least-at-most
+    prompt: 'Files over 25 MB can’t be emailed. Name your starting values `size_mb`, set to 18, and `limit`, set to 25. Print `True` if the file can be sent and `False` if it can’t.'
+    solutions:
+      - |
+        size_mb = 18
+        limit = 25
+        print(size_mb <= limit)
+      - |
+        size_mb = 18
+        limit = 25
+        can_send = limit >= size_mb
+        print(can_send)
+      - |
+        size_mb = 18
+        limit = 25
+        print(not size_mb > limit)
+    tests:
+      - name: An 18 MB file can be sent
+        output: 'True'
+      - name: So can one of exactly 25 MB
+        given: { size_mb: 25 }
+        output: 'True'
+      - name: One of 26 MB can’t
+        given: { size_mb: 26 }
+        output: 'False'
+    misconceptions:
+      - when: { output: 'False', code: 'size_mb\s*<\s*limit|limit\s*>\s*size_mb' }
+        example: |
+          size_mb = 18
+          limit = 25
+          print(size_mb < limit)
+        say: 'It turns away a file of exactly 25 MB. Is that *over* 25?'
+      - when: { output: 'False', code: 'size_mb\s*>=?\s*limit|limit\s*<=?\s*size_mb' }
+        example: |
+          size_mb = 18
+          limit = 25
+          print(size_mb > limit)
+        say: 'That asks whether the file is too big. The task wants `True` when it *can* be sent.'
+      - when: { code: 'print\(["'']?True["'']?\)' }
+        example: |
+          size_mb = 18
+          limit = 25
+          print("True")
+        say: 'That always says yes, whatever the size. Print the answer to a question about `size_mb`.'
+    explain: 'The rule said *over* 25, so exactly 25 is fine. Turning a sentence into a comparison mostly means being fussy about its edges.'
+    hints:
+      nudge: 'Would a file of exactly 25 MB be allowed?'
+      clue: 'It can be sent if its size is less than or equal to the limit.'
+      worked: 'Name both numbers, then print the comparison of `size_mb` with `limit`, using the symbol that allows them to be equal.'
+
+recap:
+  - Comparisons give `True` or `False`.
+  - 'One `=` names a value. Two ask whether values are equal, and `!=` asks whether they differ.'
+  - '`>=` and `<=` allow the two sides to be equal.'
+  - Text never equals a number, even when they look the same.

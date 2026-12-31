@@ -4,10 +4,11 @@
  */
 import { beforeAll, describe, expect, test } from 'vitest';
 import { readCourse, readLessons } from '../src/content/read.ts';
-import type { CodeStep, Lesson, Step } from '../src/content/schema.ts';
-import { askedValue, markAsk, markCode, markPredict, momentFor } from '../src/engine/mark.ts';
-import { correctAttempts, gapNames, startingAttempt, toProgram } from '../src/engine/program.ts';
+import type { CodeStep, Lesson, Step, StepOf } from '../src/content/schema.ts';
+import { askedValue, markAsk, markCode, markGrid, markPredict, momentFor } from '../src/engine/mark.ts';
+import { correctAttempts, gapNames, startingAttempt, startingStep, toProgram } from '../src/engine/program.ts';
 import type { Requests, RunPython } from '../src/python/protocol.ts';
+import { namesFor } from '../src/ui/names.ts';
 import { createRunner } from './python.ts';
 
 const MAX_WORDS_PER_STEP = 60;
@@ -20,7 +21,7 @@ beforeAll(async () => {
 });
 
 const words = (...texts: string[]) => texts.join(' ').split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
-const isCodeStep = (step: Step): step is CodeStep => step.type !== 'predict' && step.type !== 'trace';
+const isCodeStep = (step: Step): step is CodeStep => !['predict', 'trace', 'grid'].includes(step.type);
 
 function codeShown(step: Step): string {
   switch (step.type) {
@@ -30,10 +31,17 @@ function codeShown(step: Step): string {
       return step.template;
     case 'fix':
     case 'write':
+    case 'grid':
       return step.starter;
     default:
       return step.code;
   }
+}
+
+/** The answer shown beside the last hint. */
+function workedSolution(step: Step): string {
+  if (step.type === 'grid') return step.solutions[0]!;
+  return isCodeStep(step) ? toProgram(step, correctAttempts(step)[0]!) : '';
 }
 
 function messages(step: Step): string[] {
@@ -50,9 +58,41 @@ describe('course', () => {
     expect(listed).toEqual(lessons.map(({ lesson }) => lesson.id).sort());
   });
 
+  test('right answers are spread among the choices, so their place gives nothing away', () => {
+    const places = lessons.flatMap(({ lesson }) =>
+      lesson.steps.flatMap((step) => (step.type === 'predict' && step.choices ? [step.choices.indexOf(step.answer)] : [])),
+    );
+    for (const place of [0, 1, 2, 3]) {
+      const share = places.filter((other) => other === place).length / places.length;
+      expect(share, `share of answers in place ${place + 1}`).toBeGreaterThan(0.1);
+      expect(share, `share of answers in place ${place + 1}`).toBeLessThan(0.4);
+    }
+  });
+
+  test('each unit has room for its lessons, and its project comes last', () => {
+    const kinds = new Map(lessons.map(({ lesson }) => [lesson.id, lesson.kind]));
+    for (const unit of course.units) {
+      const order = unit.lessons.map((id) => kinds.get(id));
+      expect(order.filter((kind) => kind === 'lesson').length, unit.id).toBeLessThanOrEqual(unit.planned);
+      expect(order.slice(0, -1), unit.id).not.toContain('project');
+    }
+  });
+
   test('every concept in the list is used by a lesson', () => {
     const used = new Set(lessons.flatMap(({ lesson }) => lesson.steps.map((step) => step.concept)));
     expect(Object.keys(course.concepts).filter((id) => !used.has(id))).toEqual([]);
+  });
+});
+
+describe('steps that carry on from the last one', () => {
+  const carried = lessons.flatMap(({ lesson }) => lesson.steps.flatMap((step, index) => (step.type === 'write' && step.continues ? [[`${lesson.id}: ${step.id}`, lesson, index] as const] : [])));
+  test.each(carried)('%s still needs work, whichever way the last step was done', async (_name, lesson, index) => {
+    const before = lesson.steps[index - 1];
+    if (before?.type !== 'write') throw new Error('it has to follow a write step');
+    for (const own of before.solutions) {
+      const step = startingStep(lesson, index, own) as StepOf<'write'>;
+      expect((await markCode(step, step.starter, run)).correct).toBe(false);
+    }
   });
 });
 
@@ -61,15 +101,17 @@ describe.each(lessons.map(({ file, lesson }) => [lesson.id, file, lesson] as con
     expect(file).toBe(`${id}.yaml`);
     const ids = lesson.steps.map((step) => step.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(new Set(lesson.steps.map((step) => step.type)).size).toBeGreaterThanOrEqual(4);
+    if (lesson.kind === 'lesson') expect(new Set(lesson.steps.map((step) => step.type)).size).toBeGreaterThanOrEqual(4);
+    // Every lesson works up to the learner writing a program.
+    expect(['write', 'grid']).toContain(lesson.steps.at(-1)!.type);
   });
 
-  describe.each(lesson.steps.map((step) => [step.id, step] as const))('step %s', (_id, step: Step) => {
+  describe.each(lesson.steps.map((step, index) => [step.id, startingStep(lesson, index)] as const))('step %s', (_id, step: Step) => {
     test('keeps to the reading limits', () => {
       const questions = step.type === 'trace' ? step.asks.map((ask) => ask.question) : [];
       expect(words(step.prompt, step.explain, ...questions)).toBeLessThanOrEqual(MAX_WORDS_PER_STEP);
       for (const message of messages(step)) expect(words(message), message).toBeLessThanOrEqual(MAX_WORDS_PER_MESSAGE);
-      for (const line of codeShown(step).split('\n')) expect(line.length).toBeLessThanOrEqual(MAX_CODE_WIDTH);
+      for (const line of `${codeShown(step)}\n${workedSolution(step)}`.split('\n')) expect(line.length).toBeLessThanOrEqual(MAX_CODE_WIDTH);
     });
 
     test('uses a concept the course knows', () => {
@@ -145,6 +187,8 @@ describe.each(lessons.map(({ file, lesson }) => [lesson.id, file, lesson] as con
       });
     }
 
+    if (step.type === 'grid') gridTests(step);
+
     if (step.type === 'arrange') {
       test('every order Python accepts is one we know about', async () => {
         const all = permutations(step.lines.map((_, index) => index));
@@ -159,9 +203,35 @@ describe.each(lessons.map(({ file, lesson }) => [lesson.id, file, lesson] as con
         for (const solution of step.solutions) expect(Object.keys(solution).sort()).toEqual(gapNames(step).sort());
         expect(toProgram(step, step.solutions[0]!)).not.toContain('[[');
       });
+      test('the question’s own tap buttons don’t give an answer away', () => {
+        const offered = namesFor(step.prompt, '');
+        for (const solution of step.solutions) for (const text of Object.values(solution)) expect(offered.includes(text)).toBe(false);
+      });
     }
   });
 });
+
+function gridTests(step: StepOf<'grid'>) {
+  test('every reference solution plants every plot, within the room allowed', async () => {
+    for (const [index, solution] of step.solutions.entries()) {
+      const { correct, say } = await markGrid(step, solution, run);
+      expect(correct, `solution ${index + 1} should pass: ${say}`).toBe(true);
+    }
+  });
+  test('the unmodified starter fails', async () => {
+    expect((await markGrid(step, step.starter, run)).correct).toBe(false);
+  });
+  test('each known mistake fails and gets its own feedback', async () => {
+    for (const [index, { example, say }] of step.misconceptions.entries()) {
+      const verdict = await markGrid(step, example, run);
+      expect(verdict.correct, `mistake ${index + 1} should fail`).toBe(false);
+      expect(verdict.say, `mistake ${index + 1} should get its own message`).toBe(say);
+    }
+  });
+  test('the learner is told about any limit on lines', () => {
+    if (step.room) expect(step.prompt).toMatch(new RegExp(`\\b(${step.room}|${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][step.room - 1]})\\b[^.]*lines`));
+  });
+}
 
 function permutations(items: number[]): number[][] {
   if (items.length < 2) return [items];

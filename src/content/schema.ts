@@ -6,6 +6,7 @@
  * the types, which keeps the validator out of the browser bundle.
  */
 import { z } from 'zod';
+import { SKILLS, type Skill } from './skills.ts';
 
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'use lower-case words joined by hyphens');
 const prose = z.string().trim().min(1);
@@ -65,6 +66,8 @@ const codeCondition = z
     vars: z.record(z.string(), pyValue).optional(),
     /** Pattern to find in the program, ignoring comments. */
     code: z.string().optional(),
+    /** The program never ended. Only `code` can be used beside this. */
+    stopped: z.literal(true).optional(),
   })
   .refine((c) => Object.keys(c).length > 0, 'give at least one condition');
 
@@ -152,7 +155,48 @@ const write = z.strictObject({
   continues: z.boolean().default(false),
 });
 
-export const stepSchema = z.discriminatedUnion('type', [predict, trace, arrange, fill, fix, write]);
+const plot = z
+  .string()
+  .transform((s) => s.trim())
+  .refine((s) => /^[.#o<>^v\n]+$/.test(s), 'use only . # o and one of < > ^ v')
+  .refine((s) => s.match(/[<>^v]/g)?.length === 1, 'needs exactly one Dibber')
+  .refine((s) => s.includes('o'), 'needs at least one spot to plant')
+  .refine((s) => new Set(s.split('\n').map((row) => row.length)).size === 1, 'every row must be the same length');
+
+/** Guide Dibber round a plot, planting every marked spot. */
+const grid = z.strictObject({
+  type: z.literal('grid'),
+  ...base,
+  /** May be empty, as in `write`. */
+  starter: z.string().default('').transform((s) => (s.trim() ? s.trimEnd() + '\n' : '')),
+  /** Listed beside the plot. The others still work if the learner tries them. */
+  skills: z.array(z.enum(Object.keys(SKILLS) as [Skill, ...Skill[]])).min(1),
+  /** The same program has to work on every plot. See `run_plot` in runner.py for the characters. */
+  plots: z.array(plot).min(1).max(3),
+  /** Most lines of code allowed, to make repeating worthwhile. Say so in the prompt. */
+  room: z.number().int().positive().optional(),
+  solutions: z.array(code).min(2),
+  misconceptions: z
+    .array(
+      z.strictObject({
+        when: z
+          .strictObject({
+            error: z.string().optional(),
+            message: z.string().optional(),
+            code: z.string().optional(),
+            halted: z.enum(['rock', 'edge', 'battery']).optional(),
+            missed: z.boolean().optional(),
+            stray: z.boolean().optional(),
+          })
+          .refine((c) => Object.keys(c).length > 0, 'give at least one condition'),
+        say: prose,
+        example: code,
+      }),
+    )
+    .min(1),
+});
+
+export const stepSchema = z.discriminatedUnion('type', [predict, trace, arrange, fill, fix, write, grid]);
 
 export const lessonSchema = z
   .strictObject({

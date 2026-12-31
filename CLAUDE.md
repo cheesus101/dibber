@@ -12,7 +12,7 @@ steps by type or position ("the third step"), not by solution.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Run the app locally |
-| `npm test` | Check every lesson and the marking against real Python (about 2 s) |
+| `npm test` | Check every lesson and the marking against real Python (about 15 s) |
 | `npm run build` | Type-check, check content against the schema, build to `dist/` |
 | `npm run test:e2e` | Browser tests against the build. Run `npm run build` first |
 | `npm run pictures` | Screenshot every screen into `pictures/`, for looking over by eye |
@@ -76,6 +76,17 @@ Every step has `id`, `type`, `concept`, `prompt`, `explain` and `hints`, plus:
 | `arrange` | `lines` in a working order, shuffled `start`, `alsoWorks`, `tests`, `misconceptions` |
 | `fill` | `template` with `[[gaps]]`, two or more `solutions`, `tests`, `misconceptions` |
 | `fix`, `write` | `starter`, two or more `solutions`, `tests`, `misconceptions` |
+| `grid` | `skills`, one to three `plots`, two or more `solutions`, `misconceptions`. `room` limits the lines |
+
+A **grid** step guides Dibber round a plot. Each plot is drawn in characters: `.` bare,
+`#` rock, `o` a spot to plant, and one of `< > ^ v` for Dibber and the way it faces.
+`skills` lists the instructions it knows (`src/content/skills.ts`). It passes when every
+spot is planted, nothing else is, and Dibber never hits anything, on every plot. If
+there's a `room` limit, the prompt has to say how many lines.
+
+A **project** is a lesson with `kind: project`: 3–8 steps, 10–20 minutes, and always the
+last in its unit. A `write` step with `continues: true` starts from the learner's own
+program from the step before, so a project grows into one real program.
 
 On a phone, any `` `code` `` in a prompt becomes a button that types it. So put names
 and text the learner must reproduce in backticks, and never put an answer there.
@@ -88,21 +99,23 @@ That catches results typed in by hand. Output is compared by value, so `30` and
 `30.0` match. Set `exact: true` when formatting is the point.
 
 **Misconceptions** on code steps have `when` (any of `error`, `message`, `output`,
-`vars`, `code`), `say`, and an `example` attempt. The first match wins, so put
-specific ones first. `code` is a pattern, for telling mistakes apart only. Never
+`vars`, `code`, or `stopped` for a program that never ends), `say`, and an `example`
+attempt. Grid steps also have `halted` (`rock`, `edge` or `battery`), `missed` and
+`stray`. The first match wins, so put specific ones first. `code` is a pattern, for telling mistakes apart only. Never
 use it to reject something that works.
 
 `npm test` proves that references pass, unmodified starters fail, each example
 gets its own message, stated answers match real Python, and hand-typed results
-are rejected.
+are rejected. It also checks the word limits, and that right answers are spread evenly
+among the choices.
 
-The grid puzzle type (guiding Dibber round a plot with code) is planned but not
-built yet.
+Look at every example by asking “is this really wrong?” If `npm test` says an example
+passes, the program works, so change the example and never the marking.
 
 ## How it fits together
 
 - `src/python/runner.py` runs and tests programs. The browser worker and the
-  tests both use it, so they always agree.
+  tests both use it, so they always agree. Both end a program that runs too long.
 - `src/python/client.ts` owns the worker. A program over 5 seconds is stopped by
   ending the worker and starting another. Don't use SharedArrayBuffer: it needs
   server headers GitHub Pages can't send.
@@ -132,7 +145,8 @@ laptop sizes, in light and dark.
    right, liked the trick question in the middle, and wanted less copying out by
    hand on the phone.
 2. ~~Course map, progress saving with JSON export and import, streak.~~ Done.
-3. The rest of units 1–3, with the grid puzzles. **Stop for feedback on difficulty.**
+3. ~~The rest of units 1–3, with the grid puzzles.~~ Built. **Waiting for the student's
+   feedback on difficulty. Don't start stage 4 before that.**
 4. Spaced repetition, then the remaining units.
 
 Agreed changes to the original brief: modules come before files, and error

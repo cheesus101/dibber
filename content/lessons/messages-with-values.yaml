@@ -1,0 +1,268 @@
+id: messages-with-values
+title: Messages with values in them
+minutes: 8
+idea: An f in front of the quote marks lets you drop values straight into text.
+
+steps:
+  - id: meet-f
+    type: predict
+    concept: f-strings
+    prompt: 'There’s an `f` before the quote marks, and some curly brackets inside them. What does this print?'
+    code: |
+      name = "budget"
+      rows = 120
+      print(f"{name} has {rows} rows")
+    answer: budget has 120 rows
+    choices: ['{name} has {rows} rows', budget has 120 rows, name has rows rows, 'f"budget has 120 rows"']
+    misconceptions:
+      - answer: '{name} has {rows} rows'
+        say: 'That’s what you’d get without the `f`. It changes how Python treats the curly brackets.'
+      - answer: name has rows rows
+        say: 'Close. Something in curly brackets isn’t shown as a word. Python looks it up.'
+      - answer: 'f"budget has 120 rows"'
+        say: 'The values are right. But the `f` and the quote marks are instructions for Python, not part of the text.'
+    explain: 'It’s called an **f-string**. Python swaps each pair of curly brackets for the value inside. There’s no `str()` and no `+`, even for numbers.'
+    hints:
+      nudge: 'Think of the curly brackets as holes in the sentence.'
+      clue: 'Each hole gets filled with the value its name stands for.'
+      worked: 'Put the text from line 1 in the first hole and the number from line 2 in the second.'
+
+  - id: sums-inside
+    type: fill
+    concept: sums-in-f-strings
+    prompt: 'Curly brackets can hold a sum too. Fill the gap so this prints `20 GB free`.'
+    template: |
+      used = 30
+      size = 50
+      note = f"[[gap]] GB free"
+      print(note)
+    solutions:
+      - { gap: '{size - used}' }
+      - { gap: '{-used + size}' }
+    tests:
+      - name: Works for 30 GB used out of 50
+        output: 20 GB free
+      - name: Still works when the numbers change
+        given: { used: 8, size: 64 }
+        output: 56 GB free
+    misconceptions:
+      - when: { output: size - used GB free }
+        example: { gap: size - used }
+        say: 'Right sum, but Python showed it as plain text. What tells it to work something out?'
+      - when: { output: 50 - 30 GB free }
+        example: { gap: '{size} - {used}' }
+        say: 'Each pair of brackets gets filled separately, so the minus is just text between them. Put the whole sum in one pair.'
+      - when: { output: '-20 GB free' }
+        example: { gap: '{used - size}' }
+        say: 'That gives a negative amount of space. Which number should come first?'
+      - when: { output: 20 GB free }
+        example: { gap: '20' }
+        say: 'Right for today’s numbers. If you delete some files, the message will be wrong. Let Python do the sum.'
+    explain: 'Python works out whatever is in the brackets, then puts the result in the text.'
+    hints:
+      nudge: 'The free space isn’t stored anywhere. How would you work it out?'
+      clue: 'It’s one name minus the other, and the whole sum goes inside curly brackets.'
+      worked: 'Open a curly bracket, take `used` away from `size`, and close it.'
+
+  - id: percent-full
+    type: arrange
+    concept: f-strings
+    prompt: 'Arrange the lines so the program prints how full the disk is. In the brackets, `:.0f` rounds to a whole number.'
+    lines:
+      - used = 30
+      - size = 120
+      - percent = used / size * 100
+      - 'print(f"{percent:.0f}% full")'
+    start: [3, 2, 0, 1]
+    alsoWorks:
+      - [1, 0, 2, 3]
+    tests:
+      - name: Prints 25% full
+        output: 25% full
+    misconceptions:
+      - when: { error: NameError, message: percent }
+        example: [0, 1, 3, 2]
+        say: 'The message needs `percent`, and it hasn’t been worked out yet. An f-string looks its names up straight away.'
+      - when: { error: NameError }
+        example: [0, 2, 1, 3]
+        say: 'The sum uses two names. Both have to exist first.'
+    explain: 'A colon in the brackets starts a layout instruction. Everything before it is the value, and everything after says how to show it.'
+    hints:
+      nudge: 'Which line needs the most things to be ready first?'
+      clue: 'The message needs the percentage, and the percentage needs both numbers.'
+      worked: 'Put the two plain numbers first, then the sum, then the message.'
+
+  - id: stale-message
+    type: trace
+    concept: f-string-filled-once
+    prompt: 'A script reports its progress. Think about *when* the gap in the message gets filled.'
+    code: |
+      done = 3
+      note = f"{done} of 10"
+      done = 4
+      print(note)
+    asks:
+      - line: 2
+        variable: note
+        question: What will `note` be?
+        misconceptions:
+          - answer: '{done} of 10'
+            say: 'The `f` tells Python to fill the brackets in. What does `done` stand for right now?'
+          - answer: '3'
+            say: 'That’s the value that goes in the gap. The rest of the text stays around it.'
+      - line: 4
+        question: '`done` is 4 now. What will line 4 print?'
+        misconceptions:
+          - answer: 4 of 10
+            say: 'It’s tempting. But look at the label for `note`. Is there still a gap in it to fill?'
+          - answer: note
+            say: 'No quote marks, so Python looks `note` up.'
+    explain: 'The gap was filled once, on line 2, and `note` has been finished text ever since. For a fresh message, build it again.'
+    hints:
+      nudge: 'Look at the `note` label after line 2. What’s on it?'
+      clue: 'It’s like `cost` in your first lesson: a finished value, not a formula.'
+      worked: 'The message was made while `done` was 3, and nothing has rebuilt it.'
+
+  - id: two-places
+    type: predict
+    concept: rounding-in-f-strings
+    prompt: 'You’ve seen `:.0f` give a whole number. This time it’s `:.2f`. What does the program print?'
+    code: |
+      bill = 20
+      people = 3
+      share = bill / people
+      print(f"{share:.2f} each")
+    answer: 6.67 each
+    choices: [6.66 each, 6.666666666666667 each, 7 each, 6.67 each]
+    misconceptions:
+      - answer: 6.66 each
+        say: 'Right number of digits. But Python rounds to the nearest, rather than cutting the rest off.'
+      - answer: 6.666666666666667 each
+        say: 'That’s what `share` really holds. The part after the colon changes how it’s shown.'
+      - answer: 7 each
+        say: 'That’s what `:.0f` would do. What might the 2 change?'
+    explain: 'The number says how many decimal places to show. Two is right for money. Only the text is rounded, and `share` keeps its full value.'
+    hints:
+      nudge: 'Work out 20 divided by 3, then think about how you’d write it as a price.'
+      clue: 'Two decimal places, rounded to the nearest.'
+      worked: 'The answer is six point six, going on for ever. The third decimal is a 6, so the second one rounds up.'
+
+  - id: brackets-showing
+    type: fix
+    concept: f-strings
+    prompt: 'This should print `holiday.mp4 is 1.8 GB`, but something isn’t right. Mend it.'
+    starter: |
+      file = "holiday.mp4"
+      mb = 1800
+      print("{file} is {mb / 1000} GB")
+    solutions:
+      - |
+        file = "holiday.mp4"
+        mb = 1800
+        print(f"{file} is {mb / 1000} GB")
+      - |
+        file = "holiday.mp4"
+        mb = 1800
+        gb = mb / 1000
+        print(f"{file} is {gb:.1f} GB")
+      - |
+        file = "holiday.mp4"
+        mb = 1800
+        print(file + " is " + str(mb / 1000) + " GB")
+    tests:
+      - name: Prints the name and the size
+        output: holiday.mp4 is 1.8 GB
+      - name: Works for another file
+        given: { file: song.mp3, mb: 500 }
+        output: song.mp3 is 0.5 GB
+    misconceptions:
+      - when: { output: '{file} is {mb / 1000} GB' }
+        example: |
+          file = "holiday.mp4"
+          mb = 1800
+          print("{file} is {mb / 1000} GB")
+        say: 'The curly brackets are showing on screen, so Python is treating this as ordinary text. What’s missing in front?'
+      - when: { output: file is mb / 1000 GB }
+        example: |
+          file = "holiday.mp4"
+          mb = 1800
+          print(f"file is mb / 1000 GB")
+        say: 'The brackets have gone, but so has the instruction to look anything up. They were right. What else could be missing?'
+      - when: { error: NameError, message: "'f'" }
+        example: |
+          file = "holiday.mp4"
+          mb = 1800
+          print(f + "{file} is {mb / 1000} GB")
+        say: 'You have the right letter. It goes right up against the opening quote mark, with nothing between.'
+    explain: 'Forgetting the `f` doesn’t cause an error. If you ever see curly brackets on screen, that’s nearly always why.'
+    hints:
+      nudge: 'Press Run and compare the result with the first program in this lesson.'
+      clue: 'The brackets are fine. Something is missing just before the quote mark.'
+      worked: 'Put an `f` directly before the opening quote mark on line 3.'
+
+  - id: backup-progress
+    type: write
+    concept: rounding-in-f-strings
+    prompt: 'A backup has copied 75 of 120 files. Print `75 of 120 files (62.5%)`, with one decimal place in the percentage. Name your starting values `done` and `total`.'
+    solutions:
+      - |
+        done = 75
+        total = 120
+        percent = done / total * 100
+        files = f"{done} of {total} files"
+        print(f"{files} ({percent:.1f}%)")
+      - |
+        done = 75
+        total = 120
+        percent = done / total * 100
+        print(f"{done} of {total} files ({percent:.1f}%)")
+      - |
+        done = 75
+        total = 120
+        print(f"{done} of {total} files ({100 * done / total:.1f}%)")
+    tests:
+      - name: Prints the progress line
+        output: 75 of 120 files (62.5%)
+      - name: Keeps to one decimal place when the numbers change
+        given: { done: 1, total: 3 }
+        output: 1 of 3 files (33.3%)
+    misconceptions:
+      - when: { output: '1 of 3 files (33.33333333333333%)' }
+        example: |
+          done = 75
+          total = 120
+          percent = done / total * 100
+          print(f"{done} of {total} files ({percent}%)")
+        say: 'Perfect for 75 of 120, but 1 of 3 gives a very long percentage. Which layout instruction keeps it short?'
+      - when: { output: '75 of 120 files (0.6%)' }
+        example: |
+          done = 75
+          total = 120
+          percent = done / total
+          print(f"{done} of {total} files ({percent:.1f}%)")
+        say: 'The layout is right. But `done / total` gives a fraction of 1. How do you turn that into a percentage?'
+      - when: { output: '{done} of {total} files ({percent:.1f}%)' }
+        example: |
+          done = 75
+          total = 120
+          percent = done / total * 100
+          print("{done} of {total} files ({percent:.1f}%)")
+        say: 'The curly brackets are showing. What goes just before the opening quote mark?'
+      - when: { output: '75 of 120 files 62.5%' }
+        example: |
+          done = 75
+          total = 120
+          percent = done / total * 100
+          print(f"{done} of {total} files {percent:.1f}%")
+        say: 'The numbers are right. The task has the percentage in round brackets.'
+    explain: 'Work the values out first, then drop them into one readable line. The layout instruction only affects what’s shown.'
+    hints:
+      nudge: 'Work out the percentage on its own line first.'
+      clue: 'It’s `done` divided by `total`, times 100. In the message, use `:.1f` for one decimal place.'
+      worked: 'Name both numbers and work out the percentage. This solution builds the line in two parts to keep it short, but one f-string is fine.'
+
+recap:
+  - Put `f` before the quote marks, then values or sums in curly brackets.
+  - 'After a colon, `.2f` means two decimal places and `.0f` means none.'
+  - The gaps are filled once, when the line runs.
+  - Curly brackets on screen mean the `f` is missing.

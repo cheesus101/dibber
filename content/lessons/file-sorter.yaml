@@ -1,0 +1,337 @@
+id: file-sorter
+kind: project
+title: File sorter
+minutes: 15
+idea: A program that decides where a downloaded file belongs.
+
+steps:
+  - id: pick-a-folder
+    type: write
+    concept: elif-chains
+    prompt: 'Your Downloads folder is a mess, so let’s sort it. Set `ext` to `"jpg"`. Print the folder it belongs in: `Pictures` for `jpg` or `png`, `Documents` for `pdf`, and `Other` for anything else.'
+    solutions:
+      - |
+        ext = "jpg"
+        if ext == "jpg" or ext == "png":
+            folder = "Pictures"
+        elif ext == "pdf":
+            folder = "Documents"
+        else:
+            folder = "Other"
+        print(folder)
+      - |
+        ext = "jpg"
+        if ext == "jpg" or ext == "png":
+            print("Pictures")
+        elif ext == "pdf":
+            print("Documents")
+        else:
+            print("Other")
+    tests:
+      - name: jpg goes in Pictures
+        output: Pictures
+      - name: So does png
+        given: { ext: png }
+        output: Pictures
+      - name: pdf goes in Documents
+        given: { ext: pdf }
+        output: Documents
+      - name: zip goes in Other
+        given: { ext: zip }
+        output: Other
+    misconceptions:
+      - when: { output: Pictures, code: 'or\s+["'']' }
+        example: |
+          ext = "jpg"
+          if ext == "jpg" or "png":
+              print("Pictures")
+          elif ext == "pdf":
+              print("Documents")
+          else:
+              print("Other")
+        say: 'Everything ends up in Pictures, even a PDF. Look at each side of the `or`. Is it a whole question?'
+      - when: { output: "Pictures\nOther" }
+        example: |
+          ext = "jpg"
+          if ext == "jpg" or ext == "png":
+              print("Pictures")
+          if ext == "pdf":
+              print("Documents")
+          else:
+              print("Other")
+        say: 'A picture gets two folders. The second `if` starts a new chain, so its `else` runs as well.'
+    explain: 'Every file ends up somewhere, because `else` catches what you didn’t think of.'
+    hints:
+      nudge: 'There are three possible folders, and exactly one should be picked.'
+      clue: 'Use a chain. The first question has two endings to check, joined with `or`.'
+      worked: 'Ask about both picture endings, then `pdf` with `elif`, and leave the rest to `else`.'
+
+  - id: big-files-first
+    type: write
+    continues: true
+    concept: order-of-questions
+    prompt: 'Big files need moving off your laptop. Add `size_mb`, set to 12. Any file over 500 MB goes in `Big files`, whatever its type. Still print just one folder.'
+    solutions:
+      - |
+        ext = "jpg"
+        size_mb = 12
+        if size_mb > 500:
+            folder = "Big files"
+        elif ext == "jpg" or ext == "png":
+            folder = "Pictures"
+        elif ext == "pdf":
+            folder = "Documents"
+        else:
+            folder = "Other"
+        print(folder)
+      - |
+        ext = "jpg"
+        size_mb = 12
+        if ext == "jpg" or ext == "png":
+            folder = "Pictures"
+        elif ext == "pdf":
+            folder = "Documents"
+        else:
+            folder = "Other"
+        if size_mb > 500:
+            folder = "Big files"
+        print(folder)
+    tests:
+      - name: A small jpg still goes in Pictures
+        output: Pictures
+      - name: A 900 MB pdf goes in Big files
+        given: { ext: pdf, size_mb: 900 }
+        output: Big files
+      - name: Exactly 500 MB isn’t big
+        given: { ext: zip, size_mb: 500 }
+        output: Other
+    misconceptions:
+      - when: { output: "Documents\nBig files" }
+        example: |
+          ext = "jpg"
+          size_mb = 12
+          if ext == "jpg" or ext == "png":
+              print("Pictures")
+          elif ext == "pdf":
+              print("Documents")
+          else:
+              print("Other")
+          if size_mb > 500:
+              print("Big files")
+        say: 'A big PDF gets two folders. Could the size be the first question in the chain instead?'
+      - when: { output: Documents, code: 'elif size_mb' }
+        example: |
+          ext = "jpg"
+          size_mb = 12
+          if ext == "jpg" or ext == "png":
+              print("Pictures")
+          elif ext == "pdf":
+              print("Documents")
+          elif size_mb > 500:
+              print("Big files")
+          else:
+              print("Other")
+        say: 'A big PDF stops at the `pdf` question and never reaches the one about size. Which rule should win?'
+    explain: 'The rule that overrides the others goes first. Reading the chain from the top tells you which matters most.'
+    hints:
+      nudge: 'If a file is both big and a PDF, which rule wins?'
+      clue: 'The first true question in a chain wins, so put the size question at the top.'
+      worked: 'Start the chain with the size, and turn your old `if` into an `elif`.'
+
+  - id: say-it-properly
+    type: write
+    continues: true
+    concept: result-then-message
+    prompt: 'Now a proper message. Add `name`, set to `"beach"`, and print `beach.jpg (12 MB) goes in Pictures`. The folder changes to suit each file.'
+    solutions:
+      - |
+        name = "beach"
+        ext = "jpg"
+        size_mb = 12
+        if size_mb > 500:
+            folder = "Big files"
+        elif ext == "jpg" or ext == "png":
+            folder = "Pictures"
+        elif ext == "pdf":
+            folder = "Documents"
+        else:
+            folder = "Other"
+        file = f"{name}.{ext} ({size_mb} MB)"
+        print(f"{file} goes in {folder}")
+      - |
+        name = "beach"
+        ext = "jpg"
+        size_mb = 12
+        start = f"{name}.{ext} ({size_mb} MB) goes in"
+        if size_mb > 500:
+            print(start, "Big files")
+        elif ext == "jpg" or ext == "png":
+            print(start, "Pictures")
+        elif ext == "pdf":
+            print(start, "Documents")
+        else:
+            print(start, "Other")
+    tests:
+      - name: Prints the message for beach.jpg
+        output: beach.jpg (12 MB) goes in Pictures
+      - name: Works for a PDF
+        given: { name: bill, ext: pdf, size_mb: 2 }
+        output: bill.pdf (2 MB) goes in Documents
+      - name: Works for a big file
+        given: { name: film, ext: mov, size_mb: 2100 }
+        output: film.mov (2100 MB) goes in Big files
+    misconceptions:
+      - when: { output: "Pictures\nbeach.jpg (12 MB) goes in Pictures" }
+        example: |
+          name = "beach"
+          ext = "jpg"
+          size_mb = 12
+          if size_mb > 500:
+              folder = "Big files"
+          elif ext == "jpg" or ext == "png":
+              folder = "Pictures"
+          elif ext == "pdf":
+              folder = "Documents"
+          else:
+              folder = "Other"
+          print(folder)
+          print(f"{name}.{ext} ({size_mb} MB) goes in {folder}")
+        say: 'The message is right. The old `print` is still above it.'
+      - when: { output: bill.pdf (2 MB) goes in Pictures }
+        example: |
+          name = "beach"
+          ext = "jpg"
+          size_mb = 12
+          print(f"{name}.{ext} ({size_mb} MB) goes in Pictures")
+        say: 'It sends everything to Pictures. The folder has to come from your chain.'
+      - when: { output: beachjpg (12 MB) goes in Pictures }
+        example: |
+          name = "beach"
+          ext = "jpg"
+          size_mb = 12
+          folder = "Pictures"
+          print(f"{name}{ext} ({size_mb} MB) goes in {folder}")
+        say: 'There’s a character missing between the name and its ending.'
+    explain: 'Let the chain choose a value, then use it once at the end. That beats writing the whole message in every branch.'
+    hints:
+      nudge: 'Does your chain print the folder, or remember it? Remembering it helps here.'
+      clue: 'Have each branch set `folder`. After the chain, print one message that uses it.'
+      worked: 'Give `folder` a value in every branch. Then, not indented, print an f-string with all four names in it.'
+
+  - id: delete-it
+    type: write
+    continues: true
+    concept: and-or
+    prompt: 'Last part. Add `days_old`, set to 120. If a file is over 90 days old and isn’t going in Documents, print `Delete it?` on a second line. Otherwise print nothing extra.'
+    solutions:
+      - |
+        name = "beach"
+        ext = "jpg"
+        size_mb = 12
+        days_old = 120
+        if size_mb > 500:
+            folder = "Big files"
+        elif ext == "jpg" or ext == "png":
+            folder = "Pictures"
+        elif ext == "pdf":
+            folder = "Documents"
+        else:
+            folder = "Other"
+        file = f"{name}.{ext} ({size_mb} MB)"
+        print(f"{file} goes in {folder}")
+        keep = folder == "Documents"
+        if days_old > 90 and not keep:
+            print("Delete it?")
+      - |
+        name = "beach"
+        ext = "jpg"
+        size_mb = 12
+        days_old = 120
+        folder = "Other"
+        if size_mb > 500:
+            folder = "Big files"
+        elif ext == "jpg" or ext == "png":
+            folder = "Pictures"
+        elif ext == "pdf":
+            folder = "Documents"
+        print(f"{name}.{ext} ({size_mb} MB) goes in {folder}")
+        if folder != "Documents":
+            if days_old > 90:
+                print("Delete it?")
+    tests:
+      - name: Asks about an old picture
+        output: |-
+          beach.jpg (12 MB) goes in Pictures
+          Delete it?
+      - name: Leaves an old document alone
+        given: { name: bill, ext: pdf, size_mb: 2 }
+        output: bill.pdf (2 MB) goes in Documents
+      - name: Leaves a recent file alone
+        given: { days_old: 3 }
+        output: beach.jpg (12 MB) goes in Pictures
+      - name: Exactly 90 days isn’t over 90
+        given: { days_old: 90 }
+        output: beach.jpg (12 MB) goes in Pictures
+    misconceptions:
+      - when: { output: "bill.pdf (2 MB) goes in Documents\nDelete it?" }
+        example: |
+          name = "beach"
+          ext = "jpg"
+          size_mb = 12
+          days_old = 120
+          if size_mb > 500:
+              folder = "Big files"
+          elif ext == "jpg" or ext == "png":
+              folder = "Pictures"
+          elif ext == "pdf":
+              folder = "Documents"
+          else:
+              folder = "Other"
+          print(f"{name}.{ext} ({size_mb} MB) goes in {folder}")
+          if days_old > 90:
+              print("Delete it?")
+        say: 'It offers to delete an old PDF. Documents are meant to be safe, so there’s a second thing to check.'
+      - when: { output: beach.jpg (12 MB) goes in Pictures, code: 'elif days_old' }
+        example: |
+          name = "beach"
+          ext = "jpg"
+          size_mb = 12
+          days_old = 120
+          if size_mb > 500:
+              folder = "Big files"
+          elif ext == "jpg" or ext == "png":
+              folder = "Pictures"
+          elif days_old > 90:
+              print("Delete it?")
+          else:
+              folder = "Other"
+          print(f"{name}.{ext} ({size_mb} MB) goes in {folder}")
+        say: 'The age question is part of the folder chain, so it’s skipped once a folder is found. It’s a separate question.'
+      - when: { output: "beach.jpg (12 MB) goes in Pictures\nDelete it?", code: 'days_old\s*>=\s*90' }
+        example: |
+          name = "beach"
+          ext = "jpg"
+          size_mb = 12
+          days_old = 120
+          folder = "Other"
+          if size_mb > 500:
+              folder = "Big files"
+          elif ext == "jpg" or ext == "png":
+              folder = "Pictures"
+          elif ext == "pdf":
+              folder = "Documents"
+          print(f"{name}.{ext} ({size_mb} MB) goes in {folder}")
+          if days_old >= 90 and folder != "Documents":
+              print("Delete it?")
+        say: 'It asks on day 90 itself. The task says *over* 90.'
+    explain: 'It sorts, it reports, and it never offers to bin your documents. Later on, you’ll point code like this at a real folder.'
+    hints:
+      nudge: 'This is a new question, separate from choosing the folder. Where should it go?'
+      clue: 'After the message, start a new `if`. It needs both the age and the folder to be right.'
+      worked: 'Name the answer to “is it going in Documents?”. Then ask whether `days_old` is over 90 `and not` that, with the extra `print` indented below.'
+
+recap:
+  - Put the rule that beats the others at the top of the chain.
+  - Let the chain choose a value, then use it once afterwards.
+  - Separate decisions get separate `if`s.
+  - Try your program on awkward cases, not only the easy one.

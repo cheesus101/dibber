@@ -116,10 +116,10 @@ def plain(value):
     return value is None or isinstance(value, (bool, int, float, str))
 
 
-def execute(code, given=None, inputs=None, tracer=None, then=None):
+def execute(code, given=None, inputs=None, tracer=None, then=None, extras=None):
     """Run a program in a clean namespace. `then` is evaluated afterwards."""
     out = Output()
-    names = {"__name__": "__main__", "__builtins__": builtins}
+    names = {"__name__": "__main__", "__builtins__": builtins, **(extras or {})}
     result = {"error": None, "unassigned": [], "value": None}
     queue = list(inputs or [])
 
@@ -250,6 +250,85 @@ def run_trace(code, inputs):
     return {"moments": moments, "error": result["error"], "output": result["output"]}
 
 
+# Grid puzzles. A plot is drawn with characters: > < ^ v is Dibber and the way it
+# faces, # is a rock, o is a spot to plant, and anything else is bare soil.
+FACING = "^>v<"
+AHEAD = ((0, -1), (1, 0), (0, 1), (-1, 0))
+BATTERY = 400
+
+
+class Halt(BaseException):
+    """Ends a grid program early. The message says why."""
+
+
+def run_plot(code, plot):
+    rows = plot.split("\n")
+    marked = {(x, y) for y, row in enumerate(rows) for x, cell in enumerate(row) if cell == "o"}
+    x, y, facing = next((x, y, FACING.index(c)) for y, row in enumerate(rows) for x, c in enumerate(row) if c in FACING)
+    planted = set()
+    frames = []
+
+    def note(did):
+        frame = sys._getframe()
+        while frame and frame.f_code.co_filename != FILE:
+            frame = frame.f_back
+        frames.append({"x": x, "y": y, "facing": facing, "did": did, "line": frame.f_lineno if frame else None})
+        if len(frames) > BATTERY:
+            raise Halt("battery")
+
+    def in_the_way():
+        ahead_x, ahead_y = x + AHEAD[facing][0], y + AHEAD[facing][1]
+        if not (0 <= ahead_y < len(rows) and 0 <= ahead_x < len(rows[0])):
+            return "edge"
+        return "rock" if rows[ahead_y][ahead_x] == "#" else None
+
+    def forward():
+        nonlocal x, y
+        if thing := in_the_way():
+            note("bump")
+            raise Halt(thing)
+        x, y = x + AHEAD[facing][0], y + AHEAD[facing][1]
+        note("move")
+
+    def turn(by):
+        nonlocal facing
+        facing = (facing + by) % 4
+        note("turn")
+
+    def left():
+        turn(-1)
+
+    def right():
+        turn(1)
+
+    def plant():
+        planted.add((x, y))
+        note("plant")
+
+    def on_spot():
+        return (x, y) in marked
+
+    def blocked():
+        return in_the_way() is not None
+
+    start = {"x": x, "y": y, "facing": facing, "did": "start", "line": None}
+    skills = {f.__name__: f for f in (forward, left, right, plant, on_spot, blocked)}
+    result = execute(code, extras=skills)
+    error, halted = result["error"], None
+    if error and error["type"] == "Halt":
+        halted, error = {"by": error["message"], "line": error["line"]}, None
+    missed, stray = len(marked - planted), len(planted - marked)
+    return {
+        "frames": [start, *frames],
+        "error": error,
+        "halted": halted,
+        "missed": missed,
+        "stray": stray,
+        "output": result["output"],
+        "passed": not (error or halted or missed or stray),
+    }
+
+
 def handle(request):
     request = json.loads(request)
     code = request["code"]
@@ -258,6 +337,8 @@ def handle(request):
         reply = {"output": result["output"], "error": result["error"]}
     elif request["kind"] == "test":
         reply = {"results": [run_test(code, test) for test in request["tests"]]}
+    elif request["kind"] == "grid":
+        reply = {"plots": [run_plot(code, plot) for plot in request["plots"]]}
     else:
         reply = run_trace(code, request.get("inputs"))
     return json.dumps(reply)

@@ -1,0 +1,330 @@
+id: until-its-done
+title: Until it’s done
+minutes: 10
+idea: A while loop repeats for as long as its question stays true.
+
+steps:
+  - id: count-down
+    type: predict
+    concept: while-loops
+    prompt: '`while` is like an `if` that keeps asking. What does this print?'
+    code: |
+      left = 3
+      while left > 0:
+          print(left)
+          left = left - 1
+      print("Go")
+    answer: |-
+      3
+      2
+      1
+      Go
+    choices: ["3\n2\n1\nGo", "3\n2\n1\n0\nGo", "3\nGo", "3\n3\n3\nGo"]
+    misconceptions:
+      - answer: "3\n2\n1\n0\nGo"
+        say: 'When `left` gets to 0, Python asks the question again before going round. Is 0 greater than 0?'
+      - answer: "3\nGo"
+        say: 'That’s what `if` would do. `while` goes back and asks again.'
+      - answer: "3\n3\n3\nGo"
+        say: 'Look at line 4. `left` changes on every turn.'
+    explain: 'After each turn, Python goes back and asks again. When the answer is no, it moves on. Use `while` when you don’t know how many turns it’ll take.'
+    hints:
+      nudge: 'After line 4, Python goes back to line 2.'
+      clue: 'Ask the question before every turn. The turn only happens if the answer is yes.'
+      worked: 'It prints 3, 2 and 1. At 0 the answer is no, so it goes on to the last line.'
+
+  - id: shrink-to-fit
+    type: trace
+    concept: while-loops
+    prompt: 'A picture has to be 20 KB or less. The program halves it until it fits. How many times does that take?'
+    code: |
+      size = 100
+      cuts = 0
+      while size > 20:
+          size = size / 2
+          cuts = cuts + 1
+      print(cuts)
+    asks:
+      - line: 4
+        visit: 2
+        variable: size
+        question: 'This is the second turn. What will `size` be?'
+        misconceptions:
+          - answer: '50'
+            say: 'That’s what it is already. Line 4 halves it again.'
+          - answer: '0'
+            say: 'It halves what’s left each time. It doesn’t take away the same 50.'
+      - line: 6
+        question: 'The loop is over. What gets printed?'
+        misconceptions:
+          - answer: '2'
+            say: 'After two cuts it was 25, which is still too big.'
+          - answer: '12.5'
+            say: 'That’s the size. Line 6 prints something else.'
+          - answer: '4'
+            say: 'Count the times line 5 ran, and check the label.'
+    explain: 'You could have worked that out beforehand, but the program didn’t need to. It kept going until the answer was good enough.'
+    hints:
+      nudge: 'The `cuts` label goes up by one each time round.'
+      clue: 'The size goes 100, 50, 25, and so on. When does it first drop to 20 or below?'
+      worked: 'The third cut takes it from 25 to 12.5, and that fits.'
+
+  - id: any-length
+    type: grid
+    concept: while-not
+    prompt: 'Two rows of different lengths, but one program has to work for both. This time you can’t just count the squares.'
+    skills: [forward(), plant(), blocked()]
+    plots:
+      - '>...o'
+      - '>.......o'
+    solutions:
+      - |
+        while not blocked():
+            forward()
+        plant()
+      - |
+        while not on_spot():
+            forward()
+        plant()
+    misconceptions:
+      - when: { missed: true, code: 'while blocked\(\)' }
+        example: |
+          while blocked():
+              forward()
+          plant()
+        say: 'It never moved. At the start the way is clear, so `blocked()` is `False`. You want to go on while it’s *not*.'
+      - when: { halted: edge, code: 'range' }
+        example: |
+          for step in range(8):
+              forward()
+          plant()
+        say: 'That suits only one of the rows. Rather than counting, ask Dibber what’s ahead.'
+      - when: { missed: true, code: 'while not blocked(?!\()' }
+        example: |
+          while not blocked:
+              forward()
+          plant()
+        say: 'Without its brackets, Python never asks Dibber the question. `blocked` needs them, just as `forward` does.'
+      - when: { stray: true, code: 'forward\(\)\n[ \t]+plant\(\)' }
+        example: |
+          while not blocked():
+              forward()
+              plant()
+        say: 'Seeds everywhere. Planting should happen once, when it has finished moving.'
+      - when: { missed: true, code: 'if not blocked' }
+        example: |
+          if not blocked():
+              forward()
+          plant()
+        say: 'It moved one square and stopped. `if` asks only once. What keeps asking?'
+    explain: 'It says what you mean: while nothing’s in the way, keep going. The length of the row doesn’t matter.'
+    hints:
+      nudge: 'How would *you* know when to stop, if you were walking the row?'
+      clue: 'Keep moving while the way isn’t blocked. You’ve met a word that flips an answer.'
+      worked: 'Loop with `while not blocked():` and move inside it. Plant afterwards.'
+
+  - id: past-the-line
+    type: predict
+    concept: checked-at-the-top
+    prompt: 'The loop runs while `n` is under 10. Which numbers get printed?'
+    code: |
+      n = 1
+      while n < 10:
+          n = n * 4
+          print(n)
+    answer: |-
+      4
+      16
+    choices: ["4", "1\n4", "4\n16\n64", "4\n16"]
+    misconceptions:
+      - answer: "4"
+        say: 'It looks as if 16 should be stopped. But when does Python ask the question: all the time, or only at the top?'
+      - answer: "1\n4"
+        say: '`n` is multiplied before it’s printed. What’s the first number to reach line 4?'
+      - answer: "4\n16\n64"
+        say: 'When `n` is 16, Python goes back to line 2 and asks. Is 16 under 10?'
+    explain: 'The question is only asked between turns. At 4 the answer was yes, so the whole block ran, even though `n` went past 10 halfway through.'
+    hints:
+      nudge: 'Follow it line by line. When exactly does line 2 run?'
+      clue: 'Once a turn has started, it finishes. Nothing checks `n` between lines 3 and 4.'
+      worked: 'With `n` at 4, a turn begins, makes it 16 and prints it. Then the question says no.'
+
+  - id: never-gives-up
+    type: fix
+    concept: loops-that-end
+    prompt: 'This should try to connect three times, then give up. Run it and see what it does instead. Dibber stops it after 5 seconds. Then mend it.'
+    starter: |
+      tries = 3
+      while tries > 0:
+          print("Trying")
+      print("Giving up")
+    solutions:
+      - |
+        tries = 3
+        while tries > 0:
+            print("Trying")
+            tries = tries - 1
+        print("Giving up")
+      - |
+        tries = 3
+        while tries > 0:
+            tries -= 1
+            print("Trying")
+        print("Giving up")
+      - |
+        tries = 3
+        for turn in range(tries):
+            print("Trying")
+        print("Giving up")
+    tests:
+      - name: Tries three times
+        output: "Trying\nTrying\nTrying\nGiving up"
+      - name: Works for one try
+        given: { tries: 1 }
+        output: "Trying\nGiving up"
+    misconceptions:
+      - when: { stopped: true, code: 'tries\s*(\+=|=\s*tries\s*\+)' }
+        example: |
+          tries = 3
+          while tries > 0:
+              print("Trying")
+              tries = tries + 1
+          print("Giving up")
+        say: 'Now `tries` changes, but it’s getting further from 0. Which way should it go?'
+      - when: { stopped: true, code: '^tries\s*(-=|=\s*tries\s*-)' }
+        example: |
+          tries = 3
+          while tries > 0:
+              print("Trying")
+          tries = tries - 1
+          print("Giving up")
+        say: 'The new line is right, but Python never reaches it. Does it belong to the loop?'
+      - when: { stopped: true }
+        example: |
+          tries = 3
+          while tries > 0:
+              print("Trying")
+          print("Giving up")
+        say: 'It never ends. The question is about `tries`, so look for the line in the loop that changes `tries`.'
+      - when: { output: "Trying\nTrying\nGiving up" }
+        example: |
+          tries = 3
+          while tries > 1:
+              print("Trying")
+              tries = tries - 1
+          print("Giving up")
+        say: 'One try too few. Think about which value of `tries` should be the last to count.'
+    explain: 'Something in a `while` loop has to change the answer to its question. Without that, it’s an **endless loop**. Everyone writes one sooner or later.'
+    hints:
+      nudge: 'What would make the question on line 2 say no?'
+      clue: '`tries` starts at 3 and stays there. Each turn should use one up.'
+      worked: 'Inside the loop, after the `print`, take 1 away from `tries`.'
+
+  - id: save-up
+    type: fill
+    concept: while-loops
+    prompt: 'You save £30 a week. Fill the gaps to work out how many weeks it takes to reach your goal.'
+    template: |
+      goal = 200
+      saved = 0
+      weeks = 0
+      while [[test]]:
+          saved = saved + 30
+          [[count]]
+      print(weeks)
+    solutions:
+      - { test: saved < goal, count: weeks = weeks + 1 }
+      - { test: goal > saved, count: weeks += 1 }
+    tests:
+      - name: 200 takes 7 weeks
+        output: '7'
+      - name: 60 takes exactly 2
+        given: { goal: 60 }
+        output: '2'
+    misconceptions:
+      - when: { output: '3', code: '<=|>=' }
+        example: { test: saved <= goal, count: weeks = weeks + 1 }
+        say: 'With a goal of 60, you have it after two weeks. Your loop goes round again when they’re equal.'
+      - when: { output: '0', code: 'saved\s*(>|==)|goal\s*(<|==)' }
+        example: { test: saved > goal, count: weeks = weeks + 1 }
+        say: 'It never started. At first `saved` is 0. The question has to be true for as long as you *still need* to save.'
+      - when: { output: '0', code: 'weeks\s*\+\s*1\s*$' }
+        example: { test: saved < goal, count: weeks + 1 }
+        say: 'That works out a new number, then throws it away. What puts it back on the `weeks` label?'
+      - when: { stopped: true }
+        example: { test: saved != goal, count: weeks = weeks + 1 }
+        say: '`saved` goes 180, 210, 240, and never lands on exactly 200. So it goes on for ever.'
+    explain: 'The question says when to *keep going*, not when to stop. If you know when to stop, flip it.'
+    hints:
+      nudge: 'You’re done when you’ve saved enough. So when do you carry on?'
+      clue: 'Carry on while you have less than the goal. Each turn is one more week.'
+      worked: 'Loop while `saved` is less than `goal`, and add 1 to `weeks` each time.'
+
+  - id: find-the-spots
+    type: grid
+    concept: if-in-a-loop
+    prompt: 'Now everything together. Each row has its spots in different places. Write one program that plants them all.'
+    skills: [forward(), plant(), on_spot(), blocked()]
+    plots:
+      - '>.o..o'
+      - '>o.oo...'
+      - '>....o.o.'
+    solutions:
+      - |
+        while not blocked():
+            forward()
+            if on_spot():
+                plant()
+      - |
+        forward()
+        while not blocked():
+            if on_spot():
+                plant()
+            forward()
+        if on_spot():
+            plant()
+    misconceptions:
+      - when: { missed: true, stray: false, code: 'if on_spot\(\):\s*plant\(\)\s*forward\(\)' }
+        example: |
+          while not blocked():
+              if on_spot():
+                  plant()
+              forward()
+        say: 'So close. It missed a spot on the very last square. What does your loop do last: move, or look?'
+      - when: { stray: true, code: 'if on_spot(?!\()' }
+        example: |
+          while not blocked():
+              forward()
+              if on_spot:
+                  plant()
+        say: '`on_spot` needs its brackets to ask the question. Without them, the answer always counts as yes.'
+      - when: { stray: true }
+        example: |
+          while not blocked():
+              forward()
+              plant()
+        say: 'It planted where there’s no mark. Before each seed, have Dibber check where it’s standing.'
+      - when: { missed: true, code: '^if on_spot' }
+        example: |
+          while not blocked():
+              forward()
+          if on_spot():
+              plant()
+        say: 'It only checks at the end of the row. When should it look?'
+      - when: { missed: true, code: 'while not on_spot' }
+        example: |
+          while not on_spot():
+              forward()
+          plant()
+        say: 'It stopped at the first spot. There may be more, so what should really end the walk?'
+    explain: 'A loop, a question and an action: four lines that work on rows you’ve never seen. Every script you’re here to write is built from those parts.'
+    hints:
+      nudge: 'Say what Dibber should do on every square.'
+      clue: 'Keep going while the way isn’t blocked. After each move, check for a mark, and plant only if there is one.'
+      worked: 'Loop with `while not blocked():`. Inside, move first, then use `if on_spot():` to decide whether to plant.'
+
+recap:
+  - '`while` repeats for as long as its question is true.'
+  - The question is only asked at the top, between turns.
+  - Something inside has to change the answer, or it never ends.
+  - Use `for` when you know what to go through, and `while` when you don’t know how long it’ll take.

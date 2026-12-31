@@ -1,0 +1,269 @@
+id: ways-to-divide
+title: Three ways to divide
+minutes: 8
+idea: / gives the exact answer, // gives whole groups, and % gives what’s left over.
+
+steps:
+  - id: exact-answer
+    type: predict
+    concept: exact-division
+    prompt: 'You’re printing 10 photos, 4 to a page. In Python, `/` means divide. What does this print?'
+    code: |
+      photos = 10
+      per_page = 4
+      print(photos / per_page)
+    answer: '2.5'
+    choices: ['2', '3', '2.5', '2 remainder 2']
+    misconceptions:
+      - answer: '2'
+        say: 'That’s how many *full* pages you’d get. But `/` doesn’t know about pages. It does the sum exactly.'
+      - answer: '3'
+        say: 'You’d need 3 pages in real life, but `/` doesn’t round. It gives the exact answer to the sum.'
+      - answer: 2 remainder 2
+        say: 'That’s how you’d say it at school. `/` keeps going past the whole number and gives one exact answer.'
+    explain: 'Python calls whole numbers **int** and numbers with a decimal point **float**. `/` always gives a float, so even `8 / 4` gives `2.0`.'
+    hints:
+      nudge: Do the sum on a calculator. What does it show?
+      clue: Python does exactly what a calculator would do with these two numbers.
+      worked: 'Ten divided by four is two and a half, and Python writes that with a decimal point.'
+
+  - id: groups-and-spares
+    type: trace
+    concept: whole-groups
+    prompt: 'Real pages come whole. Python has two more symbols for that, `//` and `%`. Use the names as clues to what they do.'
+    code: |
+      photos = 11
+      per_page = 4
+      full_pages = photos // per_page
+      spare = photos % per_page
+    asks:
+      - line: 3
+        variable: full_pages
+        question: What will `full_pages` be?
+        misconceptions:
+          - answer: '2.75'
+            say: 'That’s what a single `/` gives. This name asks for *full* pages. Can you have 0.75 of a full page?'
+          - answer: '3'
+            say: 'The third page would only be part filled. How many pages are completely full?'
+      - line: 4
+        variable: spare
+        question: And what will `spare` be?
+        misconceptions:
+          - answer: '0.75'
+            say: 'That’s how full the last page is. `spare` counts photos, so it’s a whole number.'
+          - answer: '1'
+            say: 'That’s the number of empty places on the last page. How many photos are on it?'
+          - answer: '0.44'
+            say: 'It isn’t a percentage here. Fill as many pages as you can, then see how many photos are left.'
+    explain: '`//` counts whole groups and drops the rest. `%` gives only the rest. It’s called the **remainder**, and has nothing to do with percentages.'
+    hints:
+      nudge: 'Imagine laying out 11 photos, 4 to a page.'
+      clue: 'After the full pages are done, some photos are left in your hand. One symbol counts the pages and the other counts those photos.'
+      worked: 'Two full pages use 8 photos. Take 8 from 11 for the ones left over.'
+
+  - id: too-few
+    type: predict
+    concept: small-remainder
+    prompt: Now there aren’t enough files to fill a single folder. What two numbers does this print, one on each line?
+    code: |
+      files = 3
+      per_folder = 10
+      print(files // per_folder)
+      print(files % per_folder)
+    answer: |-
+      0
+      3
+    choices: ["0\n0", "0.3\n3", "3\n0", "0\n3", "0\n7"]
+    misconceptions:
+      - answer: "0\n0"
+        say: 'No folder gets filled, that’s true. But the files don’t vanish. How many are still waiting?'
+      - answer: "0.3\n3"
+        say: 'The second number is right. For the first, `//` only counts whole folders, so it never gives a fraction like that.'
+      - answer: "3\n0"
+        say: 'Those are the wrong way round. `//` counts folders filled, and `%` counts files left over.'
+      - answer: "0\n7"
+        say: '7 is how many more files you’d need. `%` counts the files you do have left.'
+    explain: 'No group could be made, so everything is left over. When the first number is smaller, `%` just gives it back.'
+    hints:
+      nudge: 'Ask two questions: how many folders are full, and how many files are not in a full folder?'
+      clue: 'Ten files make a full folder. You have three.'
+      worked: 'No folder is full, so the first number is zero. All three files are left over, so that’s the second.'
+
+  - id: hours-and-minutes
+    type: arrange
+    concept: whole-groups
+    prompt: 'A film lasts 135 minutes. Arrange the lines to print its length in hours and minutes. `print(a, b)` shows two values with a space between.'
+    lines:
+      - minutes = 135
+      - hours = minutes // 60
+      - minutes = minutes % 60
+      - print(hours, minutes)
+    start: [2, 3, 0, 1]
+    tests:
+      - name: Prints the hours, then the minutes
+        output: '2 15'
+    misconceptions:
+      - when: { output: '0 15' }
+        example: [0, 2, 1, 3]
+        say: 'By the time you work out the hours, `minutes` has already been cut down to 15. Which sum needs the full 135?'
+      - when: { output: '2 135' }
+        example: [0, 1, 3, 2]
+        say: 'The hours are right. But `print` ran while `minutes` was still the whole length of the film.'
+      - when: { error: NameError }
+        example: [0, 3, 1, 2]
+        say: 'A line uses a name before it exists. Which lines need `minutes`, and which needs `hours`?'
+    explain: 'The third line gives `minutes` a new value, so the hours have to be worked out first. After that, the old value is gone.'
+    hints:
+      nudge: 'One line gives `minutes` a new value. What still needs the old one?'
+      clue: 'Both sums start from 135. The one that overwrites `minutes` has to come second.'
+      worked: 'Set the length, work out the hours, cut the minutes down to the remainder, then print both.'
+
+  - id: batches
+    type: fill
+    concept: whole-groups
+    prompt: 'A website lets you upload 50 files at a time, and you have 230. Print how many full uploads that makes, then how many files are left.'
+    template: |
+      files = 230
+      batch = 50
+      full = files [[first]] batch
+      left = files [[second]] batch
+      print(full, left)
+    solutions:
+      - { first: '//', second: '%' }
+      - { first: '//', second: '- full *' }
+    tests:
+      - name: Works for 230 files in batches of 50
+        output: '4 30'
+      - name: Still works when the numbers change
+        given: { files: 125, batch: 20 }
+        output: '6 5'
+    misconceptions:
+      - when: { vars: { full: 30 } }
+        example: { first: '%', second: '//' }
+        say: 'You have the right two symbols, the wrong way round. Which one counts whole groups?'
+      - when: { vars: { full: 4.6 } }
+        example: { first: '/', second: '%' }
+        say: 'That gives 4.6 uploads. You can’t press the button 0.6 of a time. Which symbol keeps only the whole ones?'
+      - when: { vars: { left: 180 } }
+        example: { first: '//', second: '-' }
+        say: 'That takes away one batch. You need to take away as many batches as will fit.'
+    explain: 'This pair turns up everywhere: pages of results, minutes and seconds, rows and columns.'
+    hints:
+      nudge: 'The names `full` and `left` match the two symbols you met earlier.'
+      clue: 'One gap counts whole groups. The other gives the remainder.'
+      worked: 'Two slashes count the full batches. The percent sign gives what’s left.'
+
+  - id: average-too-low
+    type: fix
+    concept: exact-division
+    prompt: 'This should print the exact average size of your files. It runs without complaint, but the answer is slightly too low. Mend it.'
+    starter: |
+      total_mb = 250
+      files = 4
+      average = total_mb // files
+      print(average)
+    solutions:
+      - |
+        total_mb = 250
+        files = 4
+        average = total_mb / files
+        print(average)
+      - |
+        total_mb = 250
+        files = 4
+        print(total_mb / files)
+      - |
+        total_mb = 250
+        files = 4
+        average = total_mb // files + (total_mb % files) / files
+        print(average)
+    tests:
+      - name: Prints the exact average
+        output: '62.5'
+      - name: Still works when the numbers change
+        given: { total_mb: 90, files: 8 }
+        output: '11.25'
+    misconceptions:
+      - when: { output: '62' }
+        example: |
+          total_mb = 250
+          files = 4
+          average = total_mb // files
+          print(average)
+        say: 'It still says 62. The exact answer has something after the decimal point. What threw it away?'
+      - when: { output: '2' }
+        example: |
+          total_mb = 250
+          files = 4
+          average = total_mb % files
+          print(average)
+        say: 'That’s only the bit left over after sharing out whole numbers. You want the full answer to the sum.'
+    explain: 'No error, just a wrong answer. Those are the slips to watch for, so check a result against a rough guess.'
+    hints:
+      nudge: 'Work out 250 divided by 4 yourself, and compare.'
+      clue: 'The program keeps whole numbers only. An average shouldn’t.'
+      worked: 'Line 3 uses the symbol for whole groups. Swap it for the one that divides exactly.'
+
+  - id: time-left
+    type: write
+    concept: whole-groups
+    prompt: 'A download has 9500 MB to go at 25 MB a second. Print the whole minutes, then the spare seconds, on one line. Name your starting values `mb_left` and `speed`.'
+    solutions:
+      - |
+        mb_left = 9500
+        speed = 25
+        seconds = mb_left // speed
+        print(seconds // 60, seconds % 60)
+      - |
+        mb_left = 9500
+        speed = 25
+        seconds = mb_left / speed
+        minutes = seconds // 60
+        spare = seconds - minutes * 60
+        print(minutes, spare)
+    tests:
+      - name: Prints the minutes and seconds
+        output: '6 20'
+      - name: Still works when the numbers change
+        given: { mb_left: 1500, speed: 10 }
+        output: '2 30'
+    misconceptions:
+      - when: { output: "6\n20" }
+        example: |
+          mb_left = 9500
+          speed = 25
+          seconds = mb_left // speed
+          print(seconds // 60)
+          print(seconds % 60)
+        say: 'The numbers are right. To get them on one line, put both in the same `print`, with a comma between.'
+      - when: { output: '380' }
+        example: |
+          mb_left = 9500
+          speed = 25
+          print(mb_left / speed)
+        say: 'That’s the total number of seconds. Now split it into whole minutes and what’s left over.'
+      - when: { code: '[^/]/\s*60' }
+        example: |
+          mb_left = 9500
+          speed = 25
+          seconds = mb_left / speed
+          print(seconds / 60, seconds % 60)
+        say: 'Those minutes have a fraction in them. Which kind of divide gives only whole ones?'
+      - when: { code: '(mb_left\s*/+\s*60|\*\s*speed)' }
+        example: |
+          mb_left = 9500
+          speed = 25
+          seconds = mb_left * speed
+          print(seconds // 60, seconds % 60)
+        say: 'Check the first sum. At 25 MB every second, how long would 100 MB take?'
+    explain: 'Work out one thing at a time and give it a name. `seconds` made the last step easy to write, and easy to check.'
+    hints:
+      nudge: 'Work out the total number of seconds first, and give it a name.'
+      clue: 'Divide the megabytes by the speed for the seconds. Then it’s the film question again.'
+      worked: 'Seconds are the size divided by the speed. Then use whole groups of 60 for the minutes, and the remainder for the rest.'
+
+recap:
+  - '`/` divides exactly and always gives a decimal point.'
+  - '`//` counts whole groups. `%` gives what’s left over.'
+  - When there aren’t enough to make a group, everything is left over.
+  - A program can run happily and still be wrong, so check it against a rough guess.

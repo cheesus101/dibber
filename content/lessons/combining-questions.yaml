@@ -1,0 +1,323 @@
+id: combining-questions
+title: Combining questions
+minutes: 9
+idea: and, or and not join whole questions into bigger ones.
+
+steps:
+  - id: both-or-nothing
+    type: predict
+    concept: and-or
+    prompt: 'You can join two questions with `and`. What does this print?'
+    code: |
+      size = 8
+      ext = "jpg"
+      print(size < 10 and ext == "png")
+    answer: 'False'
+    choices: ['True', 'False', 'True and False']
+    misconceptions:
+      - answer: 'True'
+        say: 'The first half is true. Is the second?'
+      - answer: 'True and False'
+        say: 'You have both halves right. Python then combines them into one answer. When is “this and that” true?'
+    explain: '`and` is true only when both sides are. One no is enough to make the whole thing `False`.'
+    hints:
+      nudge: 'Answer each side separately first.'
+      clue: 'The size is small enough, but the ending doesn’t match. What does that make “both of these”?'
+      worked: 'One side is true and one is false, so they aren’t both true.'
+
+  - id: safe-to-start
+    type: trace
+    concept: and-or
+    prompt: 'A phone decides whether to start a big update. `or` is true when at least one side is.'
+    code: |
+      wifi = True
+      battery = 15
+      charging = True
+      power = battery > 50 or charging
+      start = wifi and power
+    asks:
+      - line: 4
+        variable: power
+        question: What will `power` be?
+        misconceptions:
+          - answer: 'False'
+            say: 'The battery is low, that’s true. But `or` gives it a second chance. What’s on the other side?'
+          - answer: '15'
+            say: 'That’s the battery level. This line asks a question about it, so the answer is `True` or `False`.'
+      - line: 5
+        variable: start
+        question: And `start`?
+        misconceptions:
+          - answer: 'False'
+            say: 'Check the labels for `wifi` and `power`. `and` needs both to be true.'
+    explain: '`charging` is already `True` or `False`, so it’s a question all by itself. There’s no need for `charging == True`.'
+    hints:
+      nudge: 'Take line 4 in two halves, and answer each.'
+      clue: '`or` needs only one yes. `and` needs two.'
+      worked: 'The battery is too low, but it’s charging, and one yes is enough for `or`. Then both sides of the `and` are true.'
+
+  - id: flip-it
+    type: predict
+    concept: not-flips
+    prompt: '`not` flips an answer. This script decides what to do with a file. What does it print?'
+    code: |
+      is_backup = True
+      is_old = False
+      if is_old or not is_backup:
+          print("Delete")
+      else:
+          print("Keep")
+    answer: Keep
+    misconceptions:
+      - answer: Delete
+        say: '`is_backup` is `True`, so what is `not is_backup`? Then ask whether either side is a yes.'
+      - answer: 'False'
+        say: 'That’s the answer to the question. What does the program print because of it?'
+    explain: '`not` only applies to what comes right after it, so here it flips `is_backup` and leaves `is_old` alone.'
+    hints:
+      nudge: 'Work out `not is_backup` first.'
+      clue: 'Both sides of the `or` turn out the same.'
+      worked: 'It isn’t old, and it is a backup. So neither side is true, and Python takes the `else`.'
+
+  - id: jpg-or-png
+    type: predict
+    concept: whole-questions
+    prompt: 'This looks for picture files, and here’s one that isn’t on the list. What gets printed?'
+    code: |
+      ext = "gif"
+      if ext == "jpg" or "png":
+          print("On the list")
+      else:
+          print("Not on the list")
+    answer: On the list
+    choices: [Not on the list, "On the list\nNot on the list", On the list, Nothing]
+    misconceptions:
+      - answer: Not on the list
+        say: 'That’s how it reads in English. But `or` splits the line in two. The left side is `ext == "jpg"`. What exactly is on the right?'
+      - answer: "On the list\nNot on the list"
+        say: 'With `if` and `else`, exactly one of the two ever runs.'
+      - answer: Nothing
+        say: 'With an `else`, one of the messages always appears.'
+    explain: 'The right side is just the text `"png"`, not a question. Python counts any text that isn’t empty as true, so this says yes to everything.'
+    hints:
+      nudge: 'Cover up the left half, including the `or`. Is what’s left a question?'
+      clue: 'The right side doesn’t mention `ext`. It’s a lone piece of text, and Python treats that as a yes.'
+      worked: 'One side of the `or` always counts as true, whatever the file is. So the first message always appears.'
+
+  - id: any-video
+    type: fix
+    concept: whole-questions
+    prompt: 'The same slip again. This should say `Video` for `mp4` and `mov` files, and `Not a video` for anything else. Mend it.'
+    starter: |
+      ext = "txt"
+      if ext == "mp4" or "mov":
+          print("Video")
+      else:
+          print("Not a video")
+    solutions:
+      - |
+        ext = "txt"
+        if ext == "mp4" or ext == "mov":
+            print("Video")
+        else:
+            print("Not a video")
+      - |
+        ext = "txt"
+        if ext != "mp4" and ext != "mov":
+            print("Not a video")
+        else:
+            print("Video")
+      - |
+        ext = "txt"
+        if ext in ("mp4", "mov"):
+            print("Video")
+        else:
+            print("Not a video")
+      - |
+        ext = "txt"
+        if ext == "mp4":
+            print("Video")
+        elif ext == "mov":
+            print("Video")
+        else:
+            print("Not a video")
+    tests:
+      - name: txt is not a video
+        output: Not a video
+      - name: mp4 is
+        given: { ext: mp4 }
+        output: Video
+      - name: So is mov
+        given: { ext: mov }
+        output: Video
+    misconceptions:
+      - when: { output: Not a video, code: 'ext == "mp4" and' }
+        example: |
+          ext = "txt"
+          if ext == "mp4" and ext == "mov":
+              print("Video")
+          else:
+              print("Not a video")
+        say: 'Can one file end in `mp4` *and* `mov` at the same time? You want either.'
+      - when: { output: Not a video, code: '\("mp4" or "mov"\)' }
+        example: |
+          ext = "txt"
+          if ext == ("mp4" or "mov"):
+              print("Video")
+          else:
+              print("Not a video")
+        say: 'It works for `mp4` but not `mov`. Python settles the brackets first, and is left with just one ending to compare.'
+      - when: { output: Video, code: 'or "mov"|or "mp4"' }
+        example: |
+          ext = "txt"
+          if ext == "mp4" or "mov":
+              print("Video")
+          else:
+              print("Not a video")
+        say: 'It still says yes to a text file. The right side of the `or` needs to be a whole question of its own.'
+    explain: 'Say it in full: is it `mp4`, or is it `mov`? Each side has to make sense by itself.'
+    hints:
+      nudge: 'Read each side of the `or` alone. Which one isn’t a question?'
+      clue: 'The right side has to say what’s being compared with `"mov"`.'
+      worked: 'Repeat `ext ==` on the right of the `or`.'
+
+  - id: normal-range
+    type: fill
+    concept: and-or
+    prompt: 'A computer should run between 30 and 80 degrees, and both of those are fine. Fill the gap with a question about `temp`.'
+    template: |
+      temp = 55
+      if [[test]]:
+          print("Normal")
+      else:
+          print("Check it")
+    solutions:
+      - { test: temp >= 30 and temp <= 80 }
+      - { test: 30 <= temp <= 80 }
+      - { test: not (temp < 30 or temp > 80) }
+    tests:
+      - name: 55 is normal
+        output: Normal
+      - name: 95 needs checking
+        given: { temp: 95 }
+        output: Check it
+      - name: 10 needs checking
+        given: { temp: 10 }
+        output: Check it
+      - name: Exactly 30 is normal
+        given: { temp: 30 }
+        output: Normal
+      - name: Exactly 80 is normal
+        given: { temp: 80 }
+        output: Normal
+    misconceptions:
+      - when: { output: Normal, code: '\bor\b' }
+        example: { test: temp >= 30 or temp <= 80 }
+        say: 'Try 95. It’s over 30, so one side says yes, and `or` needs only one. Here both have to be true.'
+      - when: { error: SyntaxError, code: 'and\s*[<>]' }
+        example: { test: temp >= 30 and <= 80 }
+        say: 'That reads well in English, but each side has to be a whole question. The right side is missing something.'
+      - when: { output: Check it, code: '(?=.*(30\s*<\s*temp|temp\s*>\s*30))|temp\s*<\s*80' }
+        example: { test: temp > 30 and temp < 80 }
+        say: 'Good in the middle, but check the edges. Exactly 30 and exactly 80 should both be normal.'
+    explain: 'Python also lets you write `30 <= temp <= 80`, as you would in maths. Most languages don’t.'
+    hints:
+      nudge: 'There are two things to check. Should both be true, or is either enough?'
+      clue: 'It has to be at least 30, and it also has to be at most 80. Name `temp` both times.'
+      worked: 'Join “temp is at least 30” and “temp is at most 80” with `and`.'
+
+  - id: safe-to-delete
+    type: write
+    concept: not-flips
+    prompt: 'Set `days` to 400 and `starred` to `False`. Print `Delete` if a file is over 365 days old and isn’t starred. Otherwise print `Keep`.'
+    solutions:
+      - |
+        days = 400
+        starred = False
+        if days > 365 and not starred:
+            print("Delete")
+        else:
+            print("Keep")
+      - |
+        days = 400
+        starred = False
+        if starred or days <= 365:
+            print("Keep")
+        else:
+            print("Delete")
+      - |
+        days = 400
+        starred = False
+        if days > 365 and starred == False:
+            print("Delete")
+        else:
+            print("Keep")
+    tests:
+      - name: Old and not starred means delete
+        output: Delete
+      - name: Old but starred means keep
+        given: { starred: true }
+        output: Keep
+      - name: New means keep
+        given: { days: 100 }
+        output: Keep
+      - name: Exactly 365 days means keep
+        given: { days: 365 }
+        output: Keep
+    misconceptions:
+      - when: { error: NameError, message: "'(false|true)'" }
+        example: |
+          days = 400
+          starred = false
+          if days > 365 and not starred:
+              print("Delete")
+          else:
+              print("Keep")
+        say: 'In Python, `True` and `False` start with a capital letter. In lower case it’s just another name.'
+      - when: { output: Delete, code: '\bor not' }
+        example: |
+          days = 400
+          starred = False
+          if days > 365 or not starred:
+              print("Delete")
+          else:
+              print("Keep")
+        say: 'With `or`, just one of those is enough to delete it. Your starred files would vanish as they got old.'
+      - when: { output: Keep, code: 'starred\s*=\s*"False"' }
+        example: |
+          days = 400
+          starred = "False"
+          if days > 365 and not starred:
+              print("Delete")
+          else:
+              print("Keep")
+        say: 'In quote marks, `"False"` is just a word, and any word counts as true. Python’s own `False` has no quote marks.'
+      - when: { output: Keep, code: 'and starred' }
+        example: |
+          days = 400
+          starred = False
+          if days > 365 and starred:
+              print("Delete")
+          else:
+              print("Keep")
+        say: 'That deletes the old files you *did* star. Something needs flipping.'
+      - when: { output: Delete, code: '>=\s*365' }
+        example: |
+          days = 400
+          starred = False
+          if days >= 365 and not starred:
+              print("Delete")
+          else:
+              print("Keep")
+        say: 'It deletes a file on day 365 itself. The task says *over* 365.'
+    explain: 'Deleting is the risky choice, so it’s the one that needs both conditions. When a script can do harm, make “do nothing” the easy way out.'
+    hints:
+      nudge: 'Two things have to be true before it’s safe to delete. What are they?'
+      clue: 'Join the question about the age to the flipped `starred`, using the word that needs both.'
+      worked: 'Ask whether `days` is over 365 `and not starred`. Print one message, then the other under `else`.'
+
+recap:
+  - '`and` needs both sides to be true. `or` needs at least one.'
+  - '`not` flips whatever comes straight after it.'
+  - Each side has to be a whole question by itself.
+  - A lone piece of text counts as true, unless it’s empty.

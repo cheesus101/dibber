@@ -3,7 +3,8 @@ import type { PyError } from '../python/protocol.ts';
 
 const quoted = (text: string) => /'([^']*)'/.exec(text)?.[1];
 
-export function explainError(error: PyError, code: string): string {
+/** `known` lists instructions the learner has been given, so a slip in one can be named. */
+export function explainError(error: PyError, code: string, known: string[] = []): string {
   const { type, message } = error;
   const where = error.line ? `Line ${error.line}: ` : '';
   const line = error.line ? (code.split('\n')[error.line - 1] ?? '') : '';
@@ -16,6 +17,7 @@ export function explainError(error: PyError, code: string): string {
       if (!name) break;
       // Python suggests the nearest name it knows, even one the learner has never met.
       const guess = /Did you mean: '([^']+)'/.exec(error.traceback)?.[1];
+      if (guess && known.includes(guess)) return say(`Python doesn’t know \`${name}\`. Did you mean \`${guess}\`?`);
       const ignore = guess && !new RegExp(`\\b${guess}\\b`).test(code) ? ` (Its suggestion, \`${guess}\`, is only a guess.)` : '';
       const madeLater = code.split('\n').some((text, index) => index >= (error.line ?? 0) && new RegExp(`^\\s*${name}\\s*=[^=]`).test(text));
       if (madeLater) return say(`Python doesn’t know \`${name}\` yet. It only gets a value further down, and Python reads from the top.${ignore}`);
@@ -43,6 +45,7 @@ export function explainError(error: PyError, code: string): string {
       return say('Python can’t read this as an instruction. Look for a missing symbol, an extra one, or two things run together. The slip may be just before the `^` marks.');
     case 'TypeError':
       if (/unsupported operand|can only concatenate|must be str/.test(message)) return say('this mixes kinds of value that don’t go together, such as text and a number.');
+      if (/keyword argument/.test(message)) return say('inside round brackets, a single `=` sets an option, and there isn’t one with that name. To ask whether two things are equal, use `==`.');
       if (/not callable/.test(message)) return say('there are round brackets after something that isn’t an instruction to run.');
       if (/argument/.test(message)) return say('an instruction was given too many values, or too few.');
       return say('a value here is the wrong kind for what you’re doing with it.');

@@ -1,0 +1,267 @@
+id: text-into-numbers
+title: Turning text into numbers
+minutes: 9
+idea: int(), float() and str() take a value and give back a new one of a different kind.
+
+steps:
+  - id: int-makes-numbers
+    type: predict
+    concept: text-to-number
+    prompt: 'You’ve seen this one before, with something new in it. What does it print now?'
+    code: |
+      rows = "20"
+      extra = "5"
+      print(int(rows) + int(extra))
+    answer: '25'
+    choices: ['205', '20 5', '25', int(20) + int(5)]
+    misconceptions:
+      - answer: '205'
+        say: 'That’s what happened without `int()`. It’s been added for a reason. What might it do to the text?'
+      - answer: 20 5
+        say: 'There’s a `+` between them, so Python combines them into one result.'
+      - answer: int(20) + int(5)
+        say: '`int()` is an instruction. Python carries it out and prints the result.'
+    explain: '`int()` takes text and gives back a whole number. Anything your scripts read from a file or a web page arrives as text, so you’ll use it often.'
+    hints:
+      nudge: '`int` is short for integer, which means a whole number.'
+      clue: 'Each `int()` turns its text into a number first. Then the `+` happens.'
+      worked: 'Both pieces of text become numbers, so `+` adds them up.'
+
+  - id: float-for-decimals
+    type: predict
+    concept: text-to-number
+    prompt: 'Whole numbers use `int()`. For decimals there’s `float()`. Type what this prints.'
+    code: |
+      price = "4.50"
+      print(float(price) * 2)
+    answer: '9.0'
+    misconceptions:
+      - answer: '4.504.50'
+        say: 'That’s what `*` does to text. But `float()` has turned it into a number first.'
+      - answer: '8.0'
+        say: 'Did the .50 get lost? `float()` keeps the decimal part.'
+      - answer: '4.50'
+        say: 'That’s the price of one. Look at the end of line 2.'
+    explain: 'Python doesn’t keep the extra zero, so it shows `9.0` rather than 9.00. You’ll see how to tidy prices next lesson.'
+    hints:
+      nudge: 'What number does `float(price)` give?'
+      clue: 'It becomes four and a half, as a real number. Then it’s doubled.'
+      worked: 'Twice four and a half.'
+
+  - id: before-you-multiply
+    type: arrange
+    concept: text-to-number
+    prompt: 'A form gives you the number of guests as text. You need two plates each. Arrange the lines to print the number of plates.'
+    lines:
+      - value = "30"
+      - value = int(value)
+      - value = value * 2
+      - print(value)
+    start: [3, 2, 0, 1]
+    tests:
+      - name: Prints 60 plates
+        output: '60'
+    misconceptions:
+      - when: { output: '3030' }
+        example: [0, 2, 1, 3]
+        say: 'That’s a lot of plates. The doubling happened while the value was still text. What does `*` do to text?'
+      - when: { error: NameError }
+        example: [1, 0, 2, 3]
+        say: '`value` has to exist before a line can use it. Which line makes it from nothing?'
+      - when: { output: '30' }
+        example: [0, 1, 3, 2]
+        say: 'It printed before the doubling happened.'
+    explain: 'Convert first, then calculate. Python was happy either way, so only a sense of what’s reasonable would catch 3030 plates.'
+    hints:
+      nudge: 'What kind of value is it at the start, and what kind does the sum need?'
+      clue: 'Doubling text repeats it, so it needs to be a number by then.'
+      worked: 'Start with the text, turn it into a number, double it, then print.'
+
+  - id: did-it-stick
+    type: trace
+    concept: conversion-makes-new
+    prompt: 'This program uses `int(size)` twice, in different ways. Watch the plant labels closely.'
+    code: |
+      size = "12"
+      int(size)
+      double = size * 2
+      size = int(size)
+      double = size * 2
+    asks:
+      - line: 3
+        variable: double
+        question: 'Line 3 is next. What will `double` be?'
+        misconceptions:
+          - answer: '24'
+            say: 'Line 2 did make the number 12. But look at the label for `size`. Did anything put the new number there?'
+          - answer: '12 12'
+            say: 'Right idea, but nothing goes between the copies.'
+      - line: 5
+        variable: double
+        question: What about this time?
+        misconceptions:
+          - answer: '1212'
+            say: 'Line 4 changed something. Check the label for `size`. Does it still have quote marks?'
+    explain: '`int(size)` makes a new number and leaves `size` alone. On line 2 nobody kept it. Line 4 gave it the name `size`, so it stuck.'
+    hints:
+      nudge: 'Check whether the value on the `size` label has quote marks.'
+      clue: 'A result with no name is thrown away. Only `=` puts a value on a label.'
+      worked: 'At line 3 `size` is still text, so it’s repeated. By line 5 it’s a number, so it’s multiplied.'
+
+  - id: number-into-label
+    type: fill
+    concept: number-to-text
+    prompt: '`str()` goes the other way: it turns a number into text. Fill the gap so this prints `Files: 48`.'
+    template: |
+      count = 48
+      label = "Files: " + [[value]]
+      print(label)
+    solutions:
+      - { value: str(count) }
+      - { value: 'f"{count}"' }
+    tests:
+      - name: 'Prints Files: 48'
+        output: 'Files: 48'
+      - name: Still works when the number changes
+        given: { count: 7 }
+        output: 'Files: 7'
+    misconceptions:
+      - when: { error: TypeError, code: '\+\s*count' }
+        example: { value: count }
+        say: 'That’s text plus a number, which Python won’t join. What did the task say turns a number into text?'
+      - when: { output: 'Files: count' }
+        example: { value: '"count"' }
+        say: 'Quote marks give you the word itself. You want the number that `count` stands for, as text.'
+      - when: { error: TypeError, code: 'int\(' }
+        example: { value: int(count) }
+        say: '`int()` makes numbers, and `count` is one already. You need to go the other way.'
+      - when: { output: 'Files: 48', code: '48\D*$' }
+        example: { value: '"48"' }
+        say: 'Right for today. But if `count` changes, the label won’t. Use the name.'
+    explain: '`str` is short for string. Both sides of the `+` are text now, so Python is happy to join them.'
+    hints:
+      nudge: 'What kind of value is on the left of the `+`? The right side has to match.'
+      clue: 'Put the name inside the brackets of the new instruction.'
+      worked: 'Use `str()` with the name of the number in its brackets.'
+
+  - id: not-whole
+    type: fix
+    concept: text-to-number
+    prompt: 'Two file sizes in GB, copied from a web page. The program should add them, but it stops with an error. Mend it.'
+    starter: |
+      first = "1.5"
+      second = "2.25"
+      total = int(first) + int(second)
+      print(total)
+    solutions:
+      - |
+        first = "1.5"
+        second = "2.25"
+        total = float(first) + float(second)
+        print(total)
+      - |
+        first = float("1.5")
+        second = float("2.25")
+        total = first + second
+        print(total)
+      - |
+        first = 1.5
+        second = 2.25
+        print(first + second)
+    tests:
+      - name: Adds 1.5 and 2.25
+        output: '3.75'
+      - name: Still works when the sizes change
+        given: { first: 0.5, second: 4 }
+        output: '4.5'
+    misconceptions:
+      - when: { error: ValueError }
+        example: |
+          first = "1.5"
+          second = "2.25"
+          total = int(first) + int(second)
+          print(total)
+        say: '`int()` only accepts text that’s a whole number. These sizes have decimals. What handles those?'
+      - when: { output: '1.52.25' }
+        example: |
+          first = "1.5"
+          second = "2.25"
+          total = first + second
+          print(total)
+        say: 'No error now, but the two pieces of text were joined, not added.'
+      - when: { output: '3' }
+        example: |
+          first = "1.5"
+          second = "2.25"
+          total = int(float(first)) + int(float(second))
+          print(total)
+        say: 'It runs, but `int()` chops off everything after the decimal point.'
+    explain: 'Python won’t guess what to do with the .5, so it stops and says so. The last line of the message showed exactly which text it couldn’t read.'
+    hints:
+      nudge: 'Read the last line of the error. Which piece of text does it quote?'
+      clue: '`int()` is for whole numbers. You’ve used its partner for decimals.'
+      worked: 'On line 3, use `float()` in place of `int()`, both times.'
+
+  - id: order-total
+    type: write
+    concept: number-to-text
+    prompt: 'An order form gives you text: `quantity` is `"12"` and `price` is `"2.50"`. Work out the cost and print it as `Total: 30.0`'
+    solutions:
+      - |
+        quantity = "12"
+        price = "2.50"
+        cost = int(quantity) * float(price)
+        print("Total: " + str(cost))
+      - |
+        quantity = "12"
+        price = "2.50"
+        cost = float(quantity) * float(price)
+        print("Total:", cost)
+      - |
+        quantity = int("12")
+        price = float("2.50")
+        print(f"Total: {quantity * price}")
+    tests:
+      - name: Prints the total
+        output: 'Total: 30.0'
+      - name: Still works for another order
+        given: { quantity: 4, price: 1.25 }
+        output: 'Total: 5.0'
+    misconceptions:
+      - when: { error: ValueError }
+        example: |
+          quantity = "12"
+          price = "2.50"
+          cost = int(quantity) * int(price)
+          print("Total: " + str(cost))
+        say: 'One of these isn’t a whole number, so `int()` can’t read it.'
+      - when: { error: TypeError, message: 'concatenate' }
+        example: |
+          quantity = "12"
+          price = "2.50"
+          cost = int(quantity) * float(price)
+          print("Total: " + cost)
+        say: 'The sum worked. Now you’re joining text to a number. How do you turn the cost into text?'
+      - when: { error: TypeError, message: 'multiply' }
+        example: |
+          quantity = "12"
+          price = "2.50"
+          print("Total:", quantity * price)
+        say: 'Both values are still text, and Python can’t multiply text by text. Turn them into numbers first.'
+      - when: { output: '30.0' }
+        example: |
+          quantity = "12"
+          price = "2.50"
+          print(int(quantity) * float(price))
+        say: 'The sum is right. The task also asks for the word `Total:` in front.'
+    explain: 'Text in, numbers for the sum, text out. Nearly every script that handles a form or a spreadsheet follows that shape.'
+    hints:
+      nudge: 'Do the sum first. What kind of value does each piece need to be?'
+      clue: 'One is a whole number and one has decimals. After the sum, the cost has to become text before it can join the word.'
+      worked: 'Convert the quantity with `int()` and the price with `float()`, multiply, then join the word to `str()` of the cost.'
+
+recap:
+  - '`int()` reads whole numbers, `float()` reads decimals, and `str()` makes text.'
+  - They make a new value. Use `=` to keep it.
+  - Convert first, then calculate.
+  - 'Values from files, forms and web pages arrive as text.'

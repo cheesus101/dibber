@@ -1,0 +1,286 @@
+id: only-when-true
+title: Only when it’s true
+minutes: 9
+idea: An if runs its indented lines only when its question is true.
+
+steps:
+  - id: a-warning
+    type: predict
+    concept: if-blocks
+    prompt: 'Line 4 starts with four spaces. The others don’t. What appears on screen?'
+    code: |
+      free = 5
+      needed = 20
+      if free < needed:
+          print("Not enough room")
+      print("Done")
+    answer: |-
+      Not enough room
+      Done
+    choices: ["Not enough room\nDone", Not enough room, Done, "True\nNot enough room\nDone"]
+    misconceptions:
+      - answer: Not enough room
+        say: 'That line does run. But what about line 5? Look at where it starts.'
+      - answer: Done
+        say: 'Ask the question on line 3. Is 5 less than 20?'
+      - answer: "True\nNot enough room\nDone"
+        say: 'The answer is `True`, but `if` uses it quietly. Only `print` puts things on screen.'
+    explain: '`if` asks a question. When the answer is `True`, the indented lines under it run. Then the program carries on with whatever isn’t indented.'
+    hints:
+      nudge: 'Answer the question on line 3 first.'
+      clue: 'The indented line depends on the answer. The last line doesn’t.'
+      worked: 'Five is less than twenty, so the warning appears. The last line runs whatever happens.'
+
+  - id: plenty-of-battery
+    type: predict
+    concept: if-blocks
+    prompt: 'This time the battery is fine. What gets printed?'
+    code: |
+      battery = 80
+      if battery < 20:
+          print("Plug in")
+          print("Dimming screen")
+      print("Carry on")
+    answer: Carry on
+    choices: ["Dimming screen\nCarry on", "Plug in\nDimming screen\nCarry on", Nothing, Carry on]
+    misconceptions:
+      - answer: "Dimming screen\nCarry on"
+        say: 'Look at how lines 3 and 4 start. Is there anything to say that only the first belongs to the `if`?'
+      - answer: "Plug in\nDimming screen\nCarry on"
+        say: 'Ask the question on line 2. Is 80 less than 20?'
+      - answer: Nothing
+        say: 'The answer to the question is no. But one of these lines doesn’t depend on it.'
+    explain: 'Everything indented under the `if` is skipped together. The indentation is the only thing that tells Python what belongs to it.'
+    hints:
+      nudge: 'What’s the answer to the question on line 2?'
+      clue: 'When the answer is no, Python skips every line that’s indented under the `if`.'
+      worked: 'Eighty isn’t less than twenty, so both indented lines are skipped.'
+
+  - id: either-or
+    type: trace
+    concept: if-else
+    prompt: 'A courier has one price for big parcels and another for the rest. Watch which lines Python jumps over.'
+    code: |
+      size = 700
+      cost = 2
+      if size > 500:
+          cost = cost + 3
+      else:
+          cost = cost - 1
+      cost = cost * 2
+      print(cost)
+    asks:
+      - line: 4
+        variable: cost
+        question: 'Line 4 is next. What will `cost` be?'
+        misconceptions:
+          - answer: '3'
+            say: 'The 3 is added to what’s there already. Check the label.'
+      - line: 7
+        variable: cost
+        question: 'Python jumped to line 7. What will `cost` be now?'
+        misconceptions:
+          - answer: '8'
+            say: 'That would be right if line 6 had run too. Did it?'
+          - answer: '7'
+            say: 'Line 7 multiplies by 2. It doesn’t add it.'
+          - answer: '2'
+            say: 'That takes the `else` route. Which way did the question on line 3 go?'
+    explain: '`else` means “otherwise”. Exactly one of the two blocks runs, never both and never neither. Afterwards the program carries on as normal.'
+    hints:
+      nudge: 'Follow the highlighted line. Which ones never light up?'
+      clue: 'The size is over 500, so the first block runs and the `else` block is skipped.'
+      worked: 'Two plus three, and then the last sum doubles it.'
+
+  - id: two-questions
+    type: predict
+    concept: ifs-in-a-row
+    prompt: 'Two discounts, one after the other. Type the price this prints.'
+    code: |
+      price = 100
+      if price > 80:
+          price = price - 30
+      if price < 80:
+          price = price - 5
+      print(price)
+    answer: '65'
+    misconceptions:
+      - answer: '70'
+        say: 'The first discount is right. But line 4 asks a new question, and the price has changed by then.'
+      - answer: '95'
+        say: 'It looks as if you skipped the first discount. Is 100 more than 80?'
+      - answer: '100'
+        say: 'The labels change as the program runs. Work through it line by line.'
+      - answer: '75'
+        say: 'Check both sums. The second one takes off 5.'
+    explain: 'Each `if` is asked when Python reaches it, using the values at that moment. The first block changed the answer to the second question.'
+    hints:
+      nudge: 'Write down the price after line 3, then read on.'
+      clue: 'By line 4 the price is no longer 100. Ask the question again with the new one.'
+      worked: 'The first discount brings it to 70. That’s under 80, so the second one applies as well.'
+
+  - id: tidy-or-not
+    type: arrange
+    concept: if-else
+    prompt: 'Arrange the lines to say `Clean up` when there’s under 10 GB free, and `All fine` otherwise.'
+    lines:
+      - free = 3
+      - 'if free < 10:'
+      - '    print("Clean up")'
+      - 'else:'
+      - '    print("All fine")'
+    start: [3, 4, 0, 2, 1]
+    tests:
+      - name: 'Says Clean up at 3 GB'
+        output: Clean up
+      - name: Says All fine at 50 GB
+        given: { free: 50 }
+        output: All fine
+    misconceptions:
+      - when: { output: All fine }
+        example: [0, 1, 4, 3, 2]
+        say: 'The two messages are the wrong way round. Which one goes with having less than 10?'
+      - when: { error: SyntaxError }
+        example: [0, 3, 4, 1, 2]
+        say: '`else` means “otherwise”, so it can’t come first. Otherwise than what?'
+      - when: { error: IndentationError }
+        example: [0, 1, 3, 2, 4]
+        say: 'Every line ending in a colon needs an indented line straight after it.'
+      - when: { error: NameError }
+        example: [1, 2, 3, 4, 0]
+        say: 'The question uses `free` before it has a value.'
+    explain: 'A colon at the end of a line promises an indented block below it. You’ll see that pattern all over Python.'
+    hints:
+      nudge: 'Which line works with nothing above it?'
+      clue: 'Each line ending in a colon is followed by the message that goes with it.'
+      worked: 'Set the free space, ask the question, give the first message, then `else` and the other one.'
+
+  - id: two-slips
+    type: fix
+    concept: if-blocks
+    prompt: 'There are two slips in here. Press Run, read the message, mend one, then run it again.'
+    starter: |
+      free = 4
+      if free < 10
+      print("Low on space")
+    solutions:
+      - |
+        free = 4
+        if free < 10:
+            print("Low on space")
+      - |
+        free = 4
+        if free < 10: print("Low on space")
+      - |
+        free = 4
+        if free < 10:
+            message = "Low on space"
+            print(message)
+    tests:
+      - name: Warns at 4 GB
+        output: Low on space
+      - name: Says nothing at 40 GB
+        given: { free: 40 }
+        output: ''
+    misconceptions:
+      - when: { error: IndentationError, message: expected }
+        example: |
+          free = 4
+          if free < 10:
+          print("Low on space")
+        say: 'That’s one mended. Now, how does Python know which lines belong to the `if`?'
+      - when: { error: SyntaxError, message: expected ':' }
+        example: |
+          free = 4
+          if free < 10
+              print("Low on space")
+        say: 'Compare line 2 with the `if` lines you’ve seen. What do they all end with?'
+      - when: { output: Low on space, code: '^print' }
+        example: |
+          free = 4
+          if free < 10:
+              low = True
+          print("Low on space")
+        say: 'It warns you even with 40 GB free. The message has to belong to the `if`.'
+    explain: 'Python reports one problem at a time. Mend it, run again, and a different message means you’re getting somewhere.'
+    hints:
+      nudge: 'Compare lines 2 and 3 with the first program in this lesson.'
+      clue: 'One slip is a missing character at the end of a line. The other is missing space at the start of one.'
+      worked: 'End line 2 with a colon, and put four spaces in front of `print`.'
+
+  - id: ready-or-short
+    type: write
+    concept: if-else
+    prompt: 'A backup needs space. Set `needed` to 40 and `free` to 25. If it fits, print `Ready`. If not, print how much is missing, like `Short by 15 GB`.'
+    solutions:
+      - |
+        needed = 40
+        free = 25
+        if free >= needed:
+            print("Ready")
+        else:
+            short = needed - free
+            print(f"Short by {short} GB")
+      - |
+        needed = 40
+        free = 25
+        if free >= needed:
+            print("Ready")
+        else:
+            print(f"Short by {needed - free} GB")
+      - |
+        needed = 40
+        free = 25
+        short = needed - free
+        if short > 0:
+            print("Short by " + str(short) + " GB")
+        else:
+            print("Ready")
+    tests:
+      - name: 25 GB is short by 15
+        output: Short by 15 GB
+      - name: Exactly 40 GB is ready
+        given: { free: 40 }
+        output: Ready
+      - name: Works when the numbers change
+        given: { free: 10, needed: 60 }
+        output: Short by 50 GB
+    misconceptions:
+      - when: { output: Short by 0 GB }
+        example: |
+          needed = 40
+          free = 25
+          if free > needed:
+              print("Ready")
+          else:
+              print(f"Short by {needed - free} GB")
+        say: 'With exactly 40 free, it says “Short by 0 GB”. What should happen when they’re equal?'
+      - when: { output: Short by -15 GB }
+        example: |
+          needed = 40
+          free = 25
+          if free >= needed:
+              print("Ready")
+          else:
+              print(f"Short by {free - needed} GB")
+        say: 'You can’t be short by a negative amount. Check which way round the sum goes.'
+      - when: { output: Ready, code: 'free\s*<=?\s*needed|needed\s*>=?\s*free' }
+        example: |
+          needed = 40
+          free = 25
+          if free < needed:
+              print("Ready")
+          else:
+              print(f"Short by {needed - free} GB")
+        say: 'It says it’s ready when there isn’t enough room. Read your question aloud, then the line under it.'
+    explain: 'That’s a script making a decision for you. Check the easy cases, then always try the one right on the edge.'
+    hints:
+      nudge: 'Write the question first. When is there enough room?'
+      clue: 'If `free` is at least `needed`, it’s ready. Otherwise, the amount missing is one take away the other.'
+      worked: 'Use `if` with `>=`, print the first message, then under `else` do the subtraction and print it in an f-string.'
+
+recap:
+  - Indented lines under an `if` run only when its answer is `True`.
+  - '`else` covers every other case, so exactly one of the two blocks runs.'
+  - A line that starts a block ends with a colon.
+  - Each question uses the values at the moment it’s asked.

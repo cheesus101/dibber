@@ -1,0 +1,236 @@
+id: download-planner
+kind: project
+title: Download planner
+minutes: 12
+idea: A small program that says how long a download will take, in words you’d want to read.
+
+steps:
+  - id: seconds
+    type: write
+    concept: whole-program
+    prompt: 'You’ll build this up in four parts, keeping your own code each time. Start with `size_mb` at 4500 and `speed` at 12, which is MB per second. Print how many seconds the download takes.'
+    solutions:
+      - |
+        size_mb = 4500
+        speed = 12
+        seconds = size_mb / speed
+        print(seconds)
+      - |
+        size_mb = 4500
+        speed = 12
+        print(size_mb // speed)
+    tests:
+      - name: Works for 4500 MB at 12 MB a second
+        output: '375'
+      - name: Works for another download
+        given: { size_mb: 600, speed: 8 }
+        output: '75'
+    misconceptions:
+      - when: { output: '54000' }
+        example: |
+          size_mb = 4500
+          speed = 12
+          print(size_mb * speed)
+        say: 'That’s about 15 hours. A faster speed should make it take less time, so which sum do you need?'
+    explain: 'That’s the heart of it. The rest is making the answer pleasant to read.'
+    hints:
+      nudge: 'If it copies 12 MB each second, how many seconds would 24 MB take?'
+      clue: 'Divide the size by the speed.'
+      worked: 'Name both numbers, divide one by the other, and print the result.'
+
+  - id: minutes-and-seconds
+    type: write
+    continues: true
+    concept: whole-groups
+    prompt: 'Nobody thinks in hundreds of seconds. Change your program to print the time as `6 min 15 s`, and nothing else.'
+    solutions:
+      - |
+        size_mb = 4500
+        speed = 12
+        seconds = size_mb // speed
+        minutes = seconds // 60
+        rest = seconds % 60
+        print(f"{minutes} min {rest} s")
+      - |
+        size_mb = 4500
+        speed = 12
+        seconds = size_mb // speed
+        print(f"{seconds // 60} min {seconds % 60} s")
+      - |
+        size_mb = 4500
+        speed = 12
+        seconds = size_mb / speed
+        minutes = int(seconds // 60)
+        rest = int(seconds % 60)
+        print(str(minutes) + " min " + str(rest) + " s")
+      - |
+        size_mb = 4500
+        speed = 12
+        seconds = size_mb / speed
+        print(f"{seconds // 60:.0f} min {seconds % 60:.0f} s")
+    tests:
+      - name: Prints 6 min 15 s
+        output: 6 min 15 s
+        exact: true
+      - name: Works for another download
+        given: { size_mb: 600, speed: 8 }
+        output: 1 min 15 s
+        exact: true
+    misconceptions:
+      - when: { output: 6.0 min 15.0 s }
+        example: |
+          size_mb = 4500
+          speed = 12
+          seconds = size_mb / speed
+          print(f"{seconds // 60} min {seconds % 60} s")
+        say: 'The numbers are right, but those `.0`s look untidy. They come from `/`. You know a few ways to get whole numbers.'
+      - when: { output: "375\n6 min 15 s" }
+        example: |
+          size_mb = 4500
+          speed = 12
+          seconds = size_mb // speed
+          print(seconds)
+          print(f"{seconds // 60} min {seconds % 60} s")
+        say: 'The new line is just right. The old one is still there, so take it out.'
+      - when: { code: '[^/]/\s*60' }
+        example: |
+          size_mb = 4500
+          speed = 12
+          seconds = size_mb // speed
+          print(f"{seconds / 60} min {seconds % 60} s")
+        say: 'The minutes should be whole. Which kind of divide counts only full groups of 60?'
+    explain: 'You kept `seconds` and only changed how it’s shown. Good programs separate working something out from displaying it.'
+    hints:
+      nudge: 'You split a film’s length like this in an earlier lesson.'
+      clue: 'Whole groups of 60 seconds are the minutes, and the remainder is the seconds. An f-string can hold both sums.'
+      worked: 'Use `//` and `%` with 60, inside an f-string with min and s after them.'
+
+  - id: name-and-size
+    type: write
+    continues: true
+    concept: f-strings
+    prompt: 'Add a third starting value, `name`, set to `"holiday.mp4"`. Now print `holiday.mp4 (4.5 GB): 6 min 15 s`, with the size to one decimal place. There are 1000 MB in a GB.'
+    solutions:
+      - |
+        name = "holiday.mp4"
+        size_mb = 4500
+        speed = 12
+        seconds = size_mb // speed
+        gb = size_mb / 1000
+        minutes = seconds // 60
+        rest = seconds % 60
+        time = f"{minutes} min {rest} s"
+        print(f"{name} ({gb:.1f} GB): {time}")
+      - |
+        size_mb = 4500
+        speed = 12
+        name = "holiday.mp4"
+        seconds = size_mb // speed
+        print(f"{name} ({size_mb / 1000} GB): {seconds // 60} min {seconds % 60} s")
+    tests:
+      - name: Prints the whole line for holiday.mp4
+        output: 'holiday.mp4 (4.5 GB): 6 min 15 s'
+        exact: true
+      - name: Works for another download
+        given: { name: music.zip, size_mb: 600, speed: 8 }
+        output: 'music.zip (0.6 GB): 1 min 15 s'
+        exact: true
+    misconceptions:
+      - when: { output: 'holiday.mp4 (4500 GB): 6 min 15 s' }
+        example: |
+          name = "holiday.mp4"
+          size_mb = 4500
+          speed = 12
+          seconds = size_mb // speed
+          print(f"{name} ({size_mb} GB): {seconds // 60} min {seconds % 60} s")
+        say: 'That would be an enormous video. The size is still in MB, so it needs converting.'
+      - when: { output: 'holiday.mp4 (4 GB): 6 min 15 s' }
+        example: |
+          name = "holiday.mp4"
+          size_mb = 4500
+          speed = 12
+          seconds = size_mb // speed
+          print(f"{name} ({size_mb // 1000} GB): {seconds // 60} min {seconds % 60} s")
+        say: 'Half a gigabyte has gone missing. Which kind of divide keeps the decimals?'
+      - when: { error: NameError, message: holiday }
+        example: |
+          name = holiday.mp4
+          size_mb = 4500
+          speed = 12
+          print(name)
+        say: 'The file’s name is text, so it needs quote marks around it.'
+    explain: 'One line, and it answers every question you’d have about the download.'
+    hints:
+      nudge: 'Work out the size in GB on a line of its own, before the message.'
+      clue: 'Add the name and the size to the front of your f-string. The brackets and the colon are ordinary text.'
+      worked: 'Divide the size by 1000, then print the name, the size in round brackets, a colon and the time.'
+
+  - id: how-far
+    type: write
+    continues: true
+    concept: sums-in-f-strings
+    prompt: 'Last part. Add `done_mb`, set to 900. Under the first line, print a second: `20% done, 3600 MB to go`. Show no decimal places.'
+    solutions:
+      - |
+        name = "holiday.mp4"
+        size_mb = 4500
+        done_mb = 900
+        speed = 12
+        seconds = size_mb // speed
+        gb = size_mb / 1000
+        minutes = seconds // 60
+        rest = seconds % 60
+        time = f"{minutes} min {rest} s"
+        print(f"{name} ({gb:.1f} GB): {time}")
+        percent = done_mb / size_mb * 100
+        left = size_mb - done_mb
+        status = f"{percent:.0f}% done"
+        print(f"{status}, {left} MB to go")
+      - |
+        size_mb = 4500
+        speed = 12
+        name = "holiday.mp4"
+        done_mb = 900
+        seconds = size_mb // speed
+        print(f"{name} ({size_mb / 1000} GB): {seconds // 60} min {seconds % 60} s")
+        print(f"{done_mb * 100 // size_mb}% done, {size_mb - done_mb} MB to go")
+    tests:
+      - name: Prints both lines for holiday.mp4
+        output: |-
+          holiday.mp4 (4.5 GB): 6 min 15 s
+          20% done, 3600 MB to go
+        exact: true
+      - name: Works for another download
+        given: { name: music.zip, size_mb: 600, speed: 8, done_mb: 150 }
+        output: |-
+          music.zip (0.6 GB): 1 min 15 s
+          25% done, 450 MB to go
+        exact: true
+    misconceptions:
+      - when: { output: "holiday.mp4 (4.5 GB): 6 min 15 s\n20.0% done, 3600 MB to go" }
+        example: |
+          name = "holiday.mp4"
+          size_mb = 4500
+          done_mb = 900
+          speed = 12
+          seconds = size_mb // speed
+          print(f"{name} ({size_mb / 1000} GB): {seconds // 60} min {seconds % 60} s")
+          print(f"{done_mb / size_mb * 100}% done, {size_mb - done_mb} MB to go")
+        say: 'Very nearly. The percentage has a decimal place it doesn’t need. A layout instruction can hide it.'
+      - when: { output: '20% done, 3600 MB to go' }
+        example: |
+          size_mb = 4500
+          done_mb = 900
+          percent = done_mb / size_mb * 100
+          print(f"{percent:.0f}% done, {size_mb - done_mb} MB to go")
+        say: 'The new line is right. The first one should still be there above it.'
+    explain: 'You’ve written a program you’d actually use. Change the numbers at the top to match your own downloads, and it does the rest.'
+    hints:
+      nudge: 'There are two new sums: how much is done as a percentage, and how much is left.'
+      clue: 'The percentage is done divided by the total, times 100. What’s left is a subtraction.'
+      worked: 'Work out both, then add a second `print` with an f-string. Use `:.0f` for the percentage.'
+
+recap:
+  - Name your starting values at the top, so they’re easy to change.
+  - Work things out first, then lay them out in an f-string.
+  - Build in small steps, and run it after each one.

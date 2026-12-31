@@ -99,6 +99,7 @@ describe('errors', () => {
     ['x = "a" + 1', 'mixes kinds of value'],
     ['x = 1\nx(2)', 'isn’t an instruction to run'],
     ['x = int("a")', 'whole number'],
+    ['x = 1\nprint(x = 1)', 'use `==`'],
     ['x = 1 / 0', 'divides by zero'],
     ['x = [1][5]', 'beyond the end'],
     ['x = {}["a"]', 'no entry called'],

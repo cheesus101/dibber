@@ -1,6 +1,6 @@
 /** Decides whether an attempt is right and, if not, what to say about it. */
 import type { Ask, CodeStep, StepOf, TestSpec } from '../content/schema.ts';
-import type { Moment, PyError, Problem, RunPython, Shown, TestResult } from '../python/protocol.ts';
+import type { Moment, PlotResult, PyError, Problem, RunPython, Shown, TestResult } from '../python/protocol.ts';
 import { toProgram, type Attempt } from './program.ts';
 
 export interface Verdict {
@@ -88,6 +88,7 @@ export function markAsk(ask: Ask, moments: Moment[], given: string): Verdict {
 const withoutComments = (code: string) => code.replace(/#.*$/gm, '');
 
 function meets(when: CodeStep['misconceptions'][number]['when'], result: TestResult, code: string): boolean {
+  if (when.stopped) return false;
   const { error, output, values } = result;
   if (when.error !== undefined && error?.type !== when.error) return false;
   if (when.message !== undefined && !new RegExp(when.message).test(error?.message ?? '')) return false;
@@ -143,10 +144,12 @@ export async function markCode(step: CodeStep, attempt: Attempt, run: RunPython)
   const code = toProgram(step, attempt);
   const reply = await run('test', { code, tests: step.tests });
   if ('stopped' in reply) {
+    const known = step.misconceptions.find(({ when }) => when.stopped && new RegExp(when.code ?? '', 'm').test(withoutComments(code)));
     return {
       correct: false,
       stopped: true,
-      say: 'Your program was still going after 5 seconds, so it was stopped. Something in it probably repeats for ever.',
+      recognised: !!known,
+      say: known?.say ?? 'Your program was still going after 5 seconds, so it was stopped. Something in it probably repeats for ever.',
       output: reply.output,
       error: null,
       tests: step.tests.map((test) => ({ name: test.name, passed: false })),
@@ -167,4 +170,53 @@ export async function markCode(step: CodeStep, attempt: Attempt, run: RunPython)
   const known = step.misconceptions.find((m) => meets(m.when, result, code));
   if (known) return { correct: false, say: known.say, recognised: true, ...shown };
   return { correct: false, say: generalMessage(result, step.tests[failing]!, results.some((r) => r.passed)), ...shown };
+}
+
+export interface GridVerdict extends Verdict {
+  /** One for each plot. Empty if the program had to be stopped. */
+  plots: PlotResult[];
+}
+
+const linesOfCode = (code: string) => withoutComments(code).split('\n').filter((line) => line.trim()).length;
+
+export async function markGrid(step: StepOf<'grid'>, code: string, run: RunPython): Promise<GridVerdict> {
+  const reply = await run('grid', { code, plots: step.plots });
+  if ('stopped' in reply) {
+    return { correct: false, plots: [], say: 'Your program was still going after 5 seconds, so it was stopped. A loop in it probably never ends.' };
+  }
+  const { plots } = reply;
+  const failing = plots.findIndex((plot) => !plot.passed);
+  if (failing < 0) {
+    const lines = linesOfCode(code);
+    if (step.room && lines > step.room) {
+      return { correct: false, plots, say: `That plants everything, but it takes ${lines} lines and Dibber only has room for ${step.room}. Which lines say the same thing again?` };
+    }
+    return { correct: true, plots };
+  }
+  const result = plots[failing]!;
+  const known = step.misconceptions.find(({ when }) => {
+    if (when.error !== undefined && result.error?.type !== when.error) return false;
+    if (when.message !== undefined && !new RegExp(when.message).test(result.error?.message ?? '')) return false;
+    if (when.code !== undefined && !new RegExp(when.code, 'm').test(withoutComments(code))) return false;
+    if (when.halted !== undefined && result.halted?.by !== when.halted) return false;
+    if (when.missed !== undefined && result.missed > 0 !== when.missed) return false;
+    if (when.stray !== undefined && result.stray > 0 !== when.stray) return false;
+    return true;
+  });
+  if (known) return { correct: false, plots, say: known.say, recognised: true };
+  return { correct: false, plots, say: generalGridMessage(result, code, plots.length > 1 && plots.some((plot) => plot.passed) ? failing + 1 : undefined) };
+}
+
+function generalGridMessage(result: PlotResult, code: string, onlyFailsOn?: number): string {
+  const { error, halted, missed, stray } = result;
+  if (error) return `Python stopped with an error${error.line ? ` on line ${error.line}` : ''}. The full message is under your program.`;
+  const bare = /\b(forward|left|right|plant|on_spot|blocked)\b(?!\s*\()/.exec(withoutComments(code))?.[1];
+  if (bare) return `\`${bare}\` needs its brackets. Without them Python only looks the name up, and nothing happens.`;
+  const where = onlyFailsOn ? `It works on another plot, but not on plot ${onlyFailsOn}. ` : '';
+  const line = halted?.line ? ` on line ${halted.line}` : '';
+  if (halted?.by === 'battery') return `${where}Dibber’s battery ran flat after 400 moves. A loop in there probably never ends.`;
+  if (halted) return `${where}Dibber ${halted.by === 'rock' ? 'bumped into a rock' : 'reached the edge and couldn’t go on'}${line}. Watch where it was facing just before.`;
+  if (stray) return `${where}Dibber planted a seed where there’s no mark. Count the squares it moves before each \`plant()\`.`;
+  if (missed) return `${where}Dibber left ${missed === 1 ? 'one marked spot' : `${missed} marked spots`} empty. Watch where it goes, then see what’s missing.`;
+  return 'Not quite. Watch what Dibber does, one move at a time.';
 }

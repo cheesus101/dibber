@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { lesson, next, openLesson, playStep } from './play.ts';
+import { lesson, lessons, next, openAt, openLesson, playStep } from './play.ts';
 
-async function inspect(page: Page, where: string) {
+/** Nothing runs off the side, and everything is big enough to tap. */
+async function fits(page: Page, where: string) {
   const spill = await page.evaluate(() => {
     const edge = document.documentElement.clientWidth;
     const scrolls = (element: Element | null): boolean =>
@@ -19,7 +20,10 @@ async function inspect(page: Page, where: string) {
       .map((e) => e.getAttribute('aria-label') ?? e.textContent),
   );
   expect(small, `${where}: everything is big enough to tap`).toEqual([]);
+}
 
+async function inspect(page: Page, where: string) {
+  await fits(page, where);
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), `${where}: accessible`).toEqual([]);
 }
@@ -35,6 +39,30 @@ for (const theme of ['light', 'dark'] as const) {
       await next(page);
     }
     await inspect(page, 'finish');
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`puzzles fit and are accessible in ${theme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    const puzzles = lessons.flatMap((other) => other.steps.flatMap((step) => (step.type === 'grid' ? [{ other, step }] : [])));
+    // One with a single plot, and one with several.
+    for (const several of [false, true]) {
+      const { other, step } = puzzles.findLast(({ step }) => step.plots.length > 1 === several)!;
+      await openAt(page, other, step);
+      await playStep(page, step, { shot: (moment) => inspect(page, `${step.id}, ${moment}`) });
+    }
+  });
+}
+
+for (const other of lessons) {
+  test(`every step of ${other.id} fits the smallest phone`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'small-phone', 'the smallest is the hardest');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const step of other.steps) {
+      await openAt(page, other, step);
+      await fits(page, step.id);
+    }
   });
 }
 

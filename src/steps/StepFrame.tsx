@@ -20,6 +20,7 @@ export const STEP_NAMES: Record<Step['type'], string> = {
   fill: 'Fill the gaps',
   fix: 'Find the bug',
   write: 'Write it yourself',
+  grid: 'Guide Dibber',
 };
 
 const HINT_NAMES = ['Nudge', 'Bigger clue', 'Worked solution'];

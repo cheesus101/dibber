@@ -34,7 +34,31 @@ export interface Moment {
   output: string;
 }
 
+/** One thing Dibber did in a grid puzzle, and where that left it. */
+export interface Frame {
+  x: number;
+  y: number;
+  /** 0 is up, then clockwise. */
+  facing: number;
+  did: 'start' | 'move' | 'turn' | 'plant' | 'bump';
+  line: number | null;
+}
+
+export interface PlotResult {
+  passed: boolean;
+  frames: Frame[];
+  error: PyError | null;
+  /** Why the program was ended early, if it was. */
+  halted: { by: 'rock' | 'edge' | 'battery'; line: number | null } | null;
+  /** Marked spots left empty. */
+  missed: number;
+  /** Seeds planted where there was no mark. */
+  stray: number;
+  output: string;
+}
+
 export interface Requests {
+  grid: { request: { code: string; plots: string[] }; reply: { plots: PlotResult[] } };
   run: { request: { code: string; inputs?: string[] }; reply: { output: string; error: PyError | null } };
   test: { request: { code: string; tests: TestSpec[] }; reply: { results: TestResult[] } };
   trace: { request: { code: string; inputs?: string[] }; reply: { moments: Moment[]; error: PyError | null; output: string } };

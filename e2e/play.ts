@@ -4,16 +4,31 @@ import { readLessons } from '../src/content/read.ts';
 import type { CodeStep, Lesson, Step, StepOf } from '../src/content/schema.ts';
 import { correctAttempts, type Attempt } from '../src/engine/program.ts';
 
-export const lesson: Lesson = readLessons()[0]!.lesson;
+export const lessons: Lesson[] = readLessons().map(({ lesson }) => lesson);
+export const lesson = lessons.find(({ id }) => id === 'names-for-values')!;
 
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 export const feedback = (page: Page) => page.locator('.feedback');
 /** Lesson text as it appears on screen, without its formatting marks. */
 export const plainText = (text: string) => text.replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/(^|\s)\*([^*\s][^*]*)\*/g, '$1$2');
 
-export async function openLesson(page: Page) {
+export async function openLesson(page: Page, id = lesson.id) {
+  // The first lesson is ready on the map. Others open by their address, as they would from a bookmark.
+  await page.goto(id === lesson.id ? './' : `./#${id}`);
+  if (id === lesson.id) await button(page, 'Start').click();
+}
+
+/** Goes straight to a step, as if the ones before it were done. */
+export async function openAt(page: Page, { id, steps }: Lesson, step: Step) {
+  const done = steps.slice(0, steps.indexOf(step));
+  const event = (kind: string, more = {}) => ({ id: crypto.randomUUID(), at: new Date().toISOString(), lesson: id, kind, ...more });
+  const log = [event('start'), ...done.map((before) => event('done', { step: before.id }))];
   await page.goto('./');
-  await button(page, 'Start').click();
+  await page.evaluate((events) => localStorage.setItem('dibber.log.v1', events), JSON.stringify(log));
+  // Leave first, because changing only the end of an address doesn't load the page again.
+  await page.goto('about:blank');
+  await page.goto(`./#${id}`);
+  await expect(page.locator(`[data-step="${step.id}"]`)).toBeVisible();
 }
 
 /** Selects everything the way a phone's "Select All" does. Keyboard shortcuts differ between systems. */
@@ -75,7 +90,7 @@ export async function playStep(page: Page, step: Step, { mistakes = true, shot =
 
   if (step.type === 'predict') {
     const answer = async (text: string) => {
-      if (step.choices) await page.locator('.choice').filter({ has: page.locator(`input[value="${text}"]`) }).click();
+      if (step.choices) await page.locator('.choice').nth(step.choices.indexOf(text)).click();
       else await page.getByLabel('It prints').fill(text);
       await button(page, 'Check').click();
     };
@@ -86,8 +101,11 @@ export async function playStep(page: Page, step: Step, { mistakes = true, shot =
     await answer(step.answer);
   } else if (step.type === 'trace') {
     for (const ask of step.asks) {
-      while (!(await page.locator('.ask').isVisible())) {
-        const run = button(page, /^Run line \d+$/);
+      const run = button(page, /^Run line \d+$/);
+      for (;;) {
+        // The first question may come before any line has run.
+        await expect(page.locator('.ask').or(run)).toBeVisible();
+        if (await page.locator('.ask').isVisible()) break;
         await expect(run).toBeEnabled();
         const label = await run.textContent();
         await run.click();
@@ -104,6 +122,15 @@ export async function playStep(page: Page, step: Step, { mistakes = true, shot =
       await shot('answered');
     }
     while (await button(page, /^Run line/).isVisible()) await button(page, /^Run line/).click();
+  } else if (step.type === 'grid') {
+    if (mistakes) {
+      const mistake = step.misconceptions[0]!;
+      await typeProgram(page, mistake.example);
+      await button(page, 'Check').click();
+      await expectSay(mistake.say);
+    }
+    await typeProgram(page, step.solutions[0]!);
+    await button(page, 'Check').click();
   } else {
     if (mistakes) {
       const mistake = step.misconceptions[0]!;

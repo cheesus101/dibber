@@ -2,9 +2,32 @@ units:
   - id: variables-and-types
     title: Variables and types
     planned: 5
-    lessons: [names-for-values]
-  - { id: conditionals, title: Conditionals, planned: 4, lessons: [] }
-  - { id: loops, title: Loops, planned: 5, lessons: [] }
+    lessons:
+      - names-for-values
+      - ways-to-divide
+      - text-or-number
+      - text-into-numbers
+      - messages-with-values
+      - download-planner
+  - id: conditionals
+    title: Conditionals
+    planned: 4
+    lessons:
+      - true-or-false
+      - only-when-true
+      - first-match-wins
+      - combining-questions
+      - file-sorter
+  - id: loops
+    title: Loops
+    planned: 5
+    lessons:
+      - do-it-again
+      - counting-up
+      - one-by-one
+      - running-total
+      - until-its-done
+      - folder-report
   - { id: functions, title: Functions, planned: 5, lessons: [] }
   - { id: strings, title: Strings, planned: 5, lessons: [] }
   - { id: lists, title: Lists, planned: 5, lessons: [] }
@@ -24,3 +47,46 @@ concepts:
   left-gets-right: Which side of the = is which
   value-not-formula: A name holds a value, not a formula
   whole-program: Writing a program from scratch
+  exact-division: Exact answers with /
+  whole-groups: Whole groups and what’s left over
+  small-remainder: The remainder when there isn’t enough
+  joining-text: Joining text with +
+  digits-as-text: Digits in quotes are text
+  text-to-number: Turning text into numbers
+  conversion-makes-new: Converting makes a new value
+  number-to-text: Turning numbers into text
+  f-strings: Values inside text with f
+  sums-in-f-strings: Sums inside curly brackets
+  f-string-filled-once: A message is filled in once
+  rounding-in-f-strings: Rounding inside a message
+  comparisons: Questions that give True or False
+  equal-or-not: Telling with = and asking with ==
+  same-kind-to-match: Text never equals a number
+  at-least-at-most: Whether the edge counts
+  if-blocks: Which lines belong to an if
+  if-else: Choosing one of two blocks
+  ifs-in-a-row: Each if is asked in turn
+  elif-chains: Choosing one of several blocks
+  chain-or-separate: Joining a chain or starting a new one
+  order-of-questions: The first true question wins
+  and-or: Joining questions with and and or
+  not-flips: Flipping an answer with not
+  whole-questions: Whole questions on both sides
+  result-then-message: Choose a value, then use it once
+  steps-in-order: Giving instructions in order
+  for-repeats: Repeating with for
+  block-repeats-together: The whole block repeats
+  change-each-turn: Building on the last turn
+  loop-variable: The variable a loop sets
+  range-edges: Where range starts and stops
+  loop-over-list: Working through a list
+  if-in-a-loop: Asking a question on every turn
+  item-is-a-copy: Changing an item doesn’t change the list
+  running-total: Keeping a running total
+  counting: Counting as you go
+  set-up-outside: Setting up before the loop
+  best-so-far: Keeping the best so far
+  while-loops: Repeating while something is true
+  while-not: Going on until something happens
+  checked-at-the-top: When a loop checks its question
+  loops-that-end: Making sure a loop ends

@@ -1,0 +1,357 @@
+id: folder-report
+kind: project
+title: Folder report
+minutes: 18
+idea: A program that reads a folder’s file sizes and tells you what’s taking up the space.
+
+steps:
+  - id: total-line
+    type: write
+    concept: running-total
+    prompt: 'Your laptop is filling up. Set `sizes` to `[340, 12, 95, 1200, 48]`, the files in a folder. Print the total, like this: `Total: 1695 MB`'
+    solutions:
+      - |
+        sizes = [340, 12, 95, 1200, 48]
+        total = 0
+        for size in sizes:
+            total = total + size
+        print(f"Total: {total} MB")
+      - |
+        sizes = [340, 12, 95, 1200, 48]
+        print(f"Total: {sum(sizes)} MB")
+    tests:
+      - name: Adds up all five files
+        output: 'Total: 1695 MB'
+      - name: Works for another folder
+        given: { sizes: [10, 20] }
+        output: 'Total: 30 MB'
+    misconceptions:
+      - when: { output: 'Total: 48 MB' }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          for size in sizes:
+              total = 0
+              total = total + size
+          print(f"Total: {total} MB")
+        say: 'Only the last file was counted. Where does `total` go back to 0?'
+      - when: { output: "Total: 340 MB\nTotal: 352 MB\nTotal: 447 MB\nTotal: 1647 MB\nTotal: 1695 MB" }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          total = 0
+          for size in sizes:
+              total = total + size
+              print(f"Total: {total} MB")
+        say: 'The last line is right. The others appear because `print` is inside the loop.'
+    explain: 'That answers the first question anyone has: how much is in there?'
+    hints:
+      nudge: 'Set up, update, use. You wrote this shape last time.'
+      clue: 'Start a total at 0, add each size in a loop, and print it afterwards.'
+      worked: 'Make the list and a `total` of 0. Loop, adding each size, then print an f-string, not indented.'
+
+  - id: numbered-lines
+    type: write
+    continues: true
+    concept: counting
+    prompt: 'Now list the files above the total, numbered from 1: `File 1: 340 MB`, then `File 2: 12 MB`, and so on.'
+    solutions:
+      - |
+        sizes = [340, 12, 95, 1200, 48]
+        total = 0
+        number = 0
+        for size in sizes:
+            total = total + size
+            number = number + 1
+            print(f"File {number}: {size} MB")
+        print(f"Total: {total} MB")
+      - |
+        sizes = [340, 12, 95, 1200, 48]
+        total = 0
+        number = 1
+        for size in sizes:
+            print(f"File {number}: {size} MB")
+            number += 1
+            total += size
+        print(f"Total: {total} MB")
+      - |
+        sizes = [340, 12, 95, 1200, 48]
+        for number, size in enumerate(sizes, 1):
+            print(f"File {number}: {size} MB")
+        print(f"Total: {sum(sizes)} MB")
+    tests:
+      - name: Lists five files, then the total
+        output: |-
+          File 1: 340 MB
+          File 2: 12 MB
+          File 3: 95 MB
+          File 4: 1200 MB
+          File 5: 48 MB
+          Total: 1695 MB
+      - name: Works for another folder
+        given: { sizes: [10, 20] }
+        output: |-
+          File 1: 10 MB
+          File 2: 20 MB
+          Total: 30 MB
+    misconceptions:
+      - when: { output: "File 0: 340 MB\nFile 1: 12 MB\nFile 2: 95 MB\nFile 3: 1200 MB\nFile 4: 48 MB\nTotal: 1695 MB" }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          total = 0
+          number = 0
+          for size in sizes:
+              print(f"File {number}: {size} MB")
+              number = number + 1
+              total = total + size
+          print(f"Total: {total} MB")
+        say: 'It all works, but the first file is number 0. Start higher, or count before you print.'
+      - when: { output: "File 1: 340 MB\nFile 1: 12 MB\nFile 1: 95 MB\nFile 1: 1200 MB\nFile 1: 48 MB\nTotal: 1695 MB" }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          total = 0
+          for size in sizes:
+              number = 1
+              print(f"File {number}: {size} MB")
+              total = total + size
+          print(f"Total: {total} MB")
+        say: 'Every file is number 1. The number needs to start before the loop, and go up inside it.'
+      - when: { output: "Total: 1695 MB\nFile 1: 340 MB\nFile 2: 12 MB\nFile 3: 95 MB\nFile 4: 1200 MB\nFile 5: 48 MB" }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          total = 0
+          for size in sizes:
+              total = total + size
+          print(f"Total: {total} MB")
+          number = 1
+          for size in sizes:
+              print(f"File {number}: {size} MB")
+              number = number + 1
+        say: 'Everything’s there. The total belongs at the bottom.'
+    explain: 'One loop does two jobs: it prints each line, and adds up the total on the way past.'
+    hints:
+      nudge: 'The loop already visits every file. What needs to happen on each visit?'
+      clue: 'Keep a count alongside the total. Print a line on each turn, using the count and the size.'
+      worked: 'Start a `number` at 0. In the loop, add 1 to it, then print the line. Leave the total where it is.'
+
+  - id: flag-the-big
+    type: write
+    continues: true
+    concept: if-in-a-loop
+    prompt: 'Point out the culprits. Add `limit`, set to 300. When a file is over the limit, end its line with `(big)`, as in `File 1: 340 MB (big)`.'
+    solutions:
+      - |
+        sizes = [340, 12, 95, 1200, 48]
+        limit = 300
+        total = 0
+        number = 0
+        for size in sizes:
+            total = total + size
+            number = number + 1
+            line = f"File {number}: {size} MB"
+            if size > limit:
+                line = line + " (big)"
+            print(line)
+        print(f"Total: {total} MB")
+      - |
+        sizes = [340, 12, 95, 1200, 48]
+        limit = 300
+        total = 0
+        number = 0
+        for size in sizes:
+            total = total + size
+            number = number + 1
+            if size > limit:
+                print(f"File {number}: {size} MB (big)")
+            else:
+                print(f"File {number}: {size} MB")
+        print(f"Total: {total} MB")
+    tests:
+      - name: Marks files 1 and 4
+        output: |-
+          File 1: 340 MB (big)
+          File 2: 12 MB
+          File 3: 95 MB
+          File 4: 1200 MB (big)
+          File 5: 48 MB
+          Total: 1695 MB
+      - name: Exactly on the limit isn’t big
+        given: { sizes: [50, 51], limit: 50 }
+        output: |-
+          File 1: 50 MB
+          File 2: 51 MB (big)
+          Total: 101 MB
+    misconceptions:
+      - when: { output: "File 1: 340 MB\n(big)\nFile 2: 12 MB\nFile 3: 95 MB\nFile 4: 1200 MB\n(big)\nFile 5: 48 MB\nTotal: 1695 MB" }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          limit = 300
+          total = 0
+          number = 0
+          for size in sizes:
+              total = total + size
+              number = number + 1
+              print(f"File {number}: {size} MB")
+              if size > limit:
+                  print("(big)")
+          print(f"Total: {total} MB")
+        say: 'It finds the right files, but each `print` starts a new line. Build the whole line first, then print it once.'
+      - when: { output: "File 1: 340 MB (big)\nFile 1: 340 MB\nFile 2: 12 MB\nFile 3: 95 MB\nFile 4: 1200 MB (big)\nFile 4: 1200 MB\nFile 5: 48 MB\nTotal: 1695 MB" }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          limit = 300
+          total = 0
+          number = 0
+          for size in sizes:
+              total = total + size
+              number = number + 1
+              if size > limit:
+                  print(f"File {number}: {size} MB (big)")
+              print(f"File {number}: {size} MB")
+          print(f"Total: {total} MB")
+        say: 'Big files are listed twice. The plain line should only appear *otherwise*.'
+      - when: { output: "File 1: 50 MB (big)\nFile 2: 51 MB (big)\nTotal: 101 MB" }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          limit = 300
+          total = 0
+          number = 0
+          for size in sizes:
+              total = total + size
+              number = number + 1
+              line = f"File {number}: {size} MB"
+              if size >= limit:
+                  line = line + " (big)"
+              print(line)
+          print(f"Total: {total} MB")
+        say: 'It marks a file that’s exactly on the limit. The task says *over*.'
+    explain: 'Now your eye goes straight to the files that matter. A good report does the looking for you.'
+    hints:
+      nudge: 'Two kinds of line are possible. What decides which one you print?'
+      clue: 'Make the line first and give it a name. If the file is big, add to the end. Then print.'
+      worked: 'Store the f-string as `line`. If `size` is over `limit`, join `" (big)"` on to it. Print `line` once.'
+
+  - id: count-the-big
+    type: write
+    continues: true
+    concept: counting
+    prompt: 'Last part. Under the total, add one more line that sums up the big files: how many there are, and their size together. Here it’s `Big files: 2, taking 1540 MB`.'
+    solutions:
+      - |
+        sizes = [340, 12, 95, 1200, 48]
+        limit = 300
+        total = 0
+        number = 0
+        big = 0
+        big_mb = 0
+        for size in sizes:
+            total = total + size
+            number = number + 1
+            line = f"File {number}: {size} MB"
+            if size > limit:
+                line = line + " (big)"
+                big = big + 1
+                big_mb = big_mb + size
+            print(line)
+        print(f"Total: {total} MB")
+        note = f"Big files: {big}"
+        print(f"{note}, taking {big_mb} MB")
+      - |
+        sizes = [340, 12, 95, 1200, 48]
+        limit = 300
+        total = 0
+        number = 0
+        big = 0
+        big_mb = 0
+        for size in sizes:
+            total += size
+            number += 1
+            if size > limit:
+                print(f"File {number}: {size} MB (big)")
+                big += 1
+                big_mb += size
+            else:
+                print(f"File {number}: {size} MB")
+        print(f"Total: {total} MB")
+        print(f"Big files: {big}, taking {big_mb} MB")
+    tests:
+      - name: Prints the whole report
+        output: |-
+          File 1: 340 MB (big)
+          File 2: 12 MB
+          File 3: 95 MB
+          File 4: 1200 MB (big)
+          File 5: 48 MB
+          Total: 1695 MB
+          Big files: 2, taking 1540 MB
+      - name: Works when nothing is big
+        given: { sizes: [10, 20] }
+        output: |-
+          File 1: 10 MB
+          File 2: 20 MB
+          Total: 30 MB
+          Big files: 0, taking 0 MB
+    misconceptions:
+      - when: { output: "File 1: 340 MB (big)\nFile 2: 12 MB\nFile 3: 95 MB\nFile 4: 1200 MB (big)\nFile 5: 48 MB\nTotal: 1695 MB\nBig files: 5, taking 1695 MB" }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          limit = 300
+          total = 0
+          number = 0
+          big = 0
+          big_mb = 0
+          for size in sizes:
+              total = total + size
+              number = number + 1
+              line = f"File {number}: {size} MB"
+              if size > limit:
+                  line = line + " (big)"
+              big = big + 1
+              big_mb = big_mb + size
+              print(line)
+          print(f"Total: {total} MB")
+          print(f"Big files: {big}, taking {big_mb} MB")
+        say: 'It counts every file as big. Look at the indentation of the lines that do the counting. What do they belong to?'
+      - when: { error: NameError }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          limit = 300
+          total = 0
+          number = 0
+          for size in sizes:
+              total = total + size
+              number = number + 1
+              line = f"File {number}: {size} MB"
+              if size > limit:
+                  line = line + " (big)"
+                  big = big + 1
+              print(line)
+          print(f"Total: {total} MB")
+        say: 'You’re adding to something that doesn’t exist yet. Each thing you build up needs a starting value above the loop.'
+      - when: { output: "File 1: 340 MB (big)\nFile 2: 12 MB\nFile 3: 95 MB\nFile 4: 1200 MB (big)\nFile 5: 48 MB\nTotal: 1695 MB\nBig files: 2, taking 1695 MB" }
+        example: |
+          sizes = [340, 12, 95, 1200, 48]
+          limit = 300
+          total = 0
+          number = 0
+          big = 0
+          for size in sizes:
+              total = total + size
+              number = number + 1
+              line = f"File {number}: {size} MB"
+              if size > limit:
+                  line = line + " (big)"
+                  big = big + 1
+              print(line)
+          print(f"Total: {total} MB")
+          print(f"Big files: {big}, taking {total} MB")
+        say: 'The count is right. But that’s the size of everything. The big ones need a total of their own.'
+    explain: 'Two files out of five are taking nearly all the space. Later on you’ll point this at a real folder, and most of it won’t need to change.'
+    hints:
+      nudge: 'You need two more running values. When should they go up?'
+      clue: 'Your `if` already spots the big files. Update a count and a total in the same block.'
+      worked: 'Start both at 0 above the loop. Inside the `if`, add 1 to one and `size` to the other. Print them at the end.'
+
+recap:
+  - One loop can print, count and add up at the same time.
+  - Whatever you build up needs a starting value above the loop.
+  - Indentation decides whether a line is for every file, for some, or for the end.
+  - You’ve now used variables, conditions and loops together, and most scripts are made of just those.

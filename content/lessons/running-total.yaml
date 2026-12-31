@@ -1,0 +1,311 @@
+id: running-total
+title: Keeping a running total
+minutes: 9
+idea: Start with a value before the loop, and update it on every turn.
+
+steps:
+  - id: adding-up
+    type: trace
+    concept: running-total
+    prompt: 'This adds up a list of any length, one item at a time. Watch `total`.'
+    code: |
+      total = 0
+      for mb in [5, 20, 10]:
+          total = total + mb
+      print(total)
+    asks:
+      - line: 3
+        variable: total
+        question: 'What will `total` be after the first turn?'
+        misconceptions:
+          - answer: '0'
+            say: 'That’s the start. Now add this turn’s size.'
+          - answer: '35'
+            say: 'You’re ahead of the program. So far it’s only seen the first size.'
+      - line: 3
+        visit: 2
+        variable: total
+        question: 'And after the second?'
+        misconceptions:
+          - answer: '20'
+            say: 'That’s this turn’s size by itself. What was on the `total` label already?'
+      - line: 4
+        question: 'What gets printed?'
+        misconceptions:
+          - answer: '10'
+            say: 'That’s only the last size. Check the `total` label.'
+          - answer: '25'
+            say: 'Nearly there. The last size has been added too.'
+    explain: 'Line 3 takes the old total, adds one size, and gives the result the same name. Each turn, `total` is right for everything seen so far.'
+    hints:
+      nudge: 'Before each turn, look at the `total` and `mb` labels.'
+      clue: 'The new total is always the old one plus this turn’s size.'
+      worked: 'It goes 0, 5, 25, 35.'
+
+  - id: counting-them
+    type: predict
+    concept: counting
+    prompt: 'The same idea, with an `if` in it. What does this print?'
+    code: |
+      count = 0
+      for size in [3, 50, 70, 8]:
+          if size > 10:
+              count = count + 1
+      print(count)
+    answer: '2'
+    misconceptions:
+      - answer: '120'
+        say: 'That’s the big sizes added together. Look at what’s added to `count` each time.'
+      - answer: '4'
+        say: 'There are four sizes, but does line 4 run for all of them?'
+      - answer: '131'
+        say: 'That’s all the sizes added together. Look at what line 4 adds, and when.'
+      - answer: '1'
+        say: 'Is there anything that sets `count` back to 0 between turns?'
+    explain: 'Add the item and you get a total. Add 1 and you get a count.'
+    hints:
+      nudge: 'How many times does line 4 run?'
+      clue: 'It runs only for sizes over 10, and adds one each time.'
+      worked: 'Two of the four sizes are over 10.'
+
+  - id: hours-worked
+    type: arrange
+    concept: running-total
+    prompt: 'Arrange the lines to add up the hours and print the total just once.'
+    lines:
+      - total = 0
+      - 'for hours in [2, 3, 1]:'
+      - '    total = total + hours'
+      - print(total)
+    start: [2, 3, 1, 0]
+    tests:
+      - name: Prints 6
+        output: '6'
+    misconceptions:
+      - when: { error: NameError }
+        example: [1, 2, 0, 3]
+        say: 'On the first turn, the loop looks for the old `total`. There isn’t one yet.'
+      - when: { output: '0' }
+        example: [0, 3, 1, 2]
+        say: 'It printed the total before anything had been added.'
+      - when: { error: IndentationError }
+        example: [0, 1, 3, 2]
+        say: 'The indented line has to come straight after the one with the colon.'
+    explain: 'Before, during, after. Set it up, update it on each turn, use it at the end. You’ll write this shape hundreds of times.'
+    hints:
+      nudge: 'Which line has to happen before the loop, and which after?'
+      clue: 'The total has to exist before the loop can add to it.'
+      worked: 'Start at zero, begin the loop, add inside it, and print at the end.'
+
+  - id: moved-inside
+    type: predict
+    concept: set-up-outside
+    prompt: 'The same lines as before, except that one has moved. What does this print now?'
+    code: |
+      for mb in [5, 20, 10]:
+          total = 0
+          total = total + mb
+      print(total)
+    answer: '10'
+    misconceptions:
+      - answer: '35'
+        say: 'That’s what it should be. But line 2 is inside the loop now. How often does it run?'
+      - answer: '0'
+        say: 'It does get set to 0. Then what does line 3 do, on the last turn?'
+      - answer: '5'
+        say: 'That was the first turn. The loop has two more.'
+    explain: 'Every turn wiped the total and began again, so only the last size counted. Lines that set things up belong *above* the loop.'
+    hints:
+      nudge: 'Work through all three turns, and write down `total` after each line.'
+      clue: 'Line 2 runs three times, and throws away the total each time.'
+      worked: 'On the last turn, `total` goes back to 0, and then the last size is added.'
+
+  - id: rating-total
+    type: fix
+    concept: set-up-outside
+    prompt: 'This should add up a film’s ratings, but it stops with an error. Mend it.'
+    starter: |
+      ratings = [4, 5, 3]
+      for rating in ratings:
+          total = total + rating
+      print(total)
+    solutions:
+      - |
+        ratings = [4, 5, 3]
+        total = 0
+        for rating in ratings:
+            total = total + rating
+        print(total)
+      - |
+        total = 0
+        ratings = [4, 5, 3]
+        for rating in ratings:
+            total += rating
+        print(total)
+      - |
+        ratings = [4, 5, 3]
+        print(sum(ratings))
+    tests:
+      - name: Adds up 4, 5 and 3
+        output: '12'
+      - name: Works for another list
+        given: { ratings: [10, 1] }
+        output: '11'
+    misconceptions:
+      - when: { output: '3' }
+        example: |
+          ratings = [4, 5, 3]
+          for rating in ratings:
+              total = 0
+              total = total + rating
+          print(total)
+        say: 'No error, but only the last rating counts. How often does your new line run?'
+      - when: { output: '13' }
+        example: |
+          ratings = [4, 5, 3]
+          total = 1
+          for rating in ratings:
+              total = total + rating
+          print(total)
+        say: 'It’s one too many. What should the total be before anything’s been added?'
+      - when: { error: NameError }
+        example: |
+          ratings = [4, 5, 3]
+          for rating in ratings:
+              total = total + rating
+          total = 0
+          print(total)
+        say: 'The loop still can’t find a `total` to add to. When does your line run, compared with the loop?'
+      - when: { output: "4\n9\n12" }
+        example: |
+          ratings = [4, 5, 3]
+          total = 0
+          for rating in ratings:
+              total = total + rating
+              print(total)
+        say: 'The last number is right. You only need to see it once, at the end.'
+    explain: 'Python can’t add to something that doesn’t exist. There’s a short way to write that line, too: `total += rating`.'
+    hints:
+      nudge: 'What does the error say about `total`?'
+      clue: 'On the first turn, line 3 needs an old value of `total` to add to.'
+      worked: 'Add a line above the loop that sets `total` to 0.'
+
+  - id: biggest-so-far
+    type: fill
+    concept: best-so-far
+    prompt: 'It isn’t only for adding. This finds the biggest file. Fill the gaps.'
+    template: |
+      sizes = [30, 85, 12]
+      biggest = 0
+      for size in sizes:
+          if [[test]]:
+              [[change]]
+      print(biggest)
+    solutions:
+      - { test: size > biggest, change: biggest = size }
+      - { test: biggest < size, change: biggest = size }
+      - { test: size >= biggest, change: biggest = size }
+    tests:
+      - name: Finds 85
+        output: '85'
+      - name: Works when the biggest is last
+        given: { sizes: [7, 2, 40] }
+        output: '40'
+      - name: Works when the biggest is first
+        given: { sizes: [99, 2, 40] }
+        output: '99'
+    misconceptions:
+      - when: { code: 'if size > \d+|if size == ' }
+        example: { test: size > 50, change: biggest = size }
+        say: 'A fixed number won’t suit every list. Compare each size with the best one so far.'
+      - when: { output: '0', code: '\bsize\s*=\s*biggest' }
+        example: { test: size > biggest, change: size = biggest }
+        say: 'Your question is right. In the second gap, the name being changed goes on the left. Which one should change?'
+      - when: { output: '0' }
+        example: { test: size < biggest, change: biggest = size }
+        say: 'Nothing got through. On the first turn `biggest` is 0. Read your question with the numbers in it.'
+      - when: { code: 'biggest\s*=\s*biggest\s*\+|\+=' }
+        example: { test: size > biggest, change: biggest = biggest + size }
+        say: 'That adds them together. You want to swap the old value for the new one.'
+    explain: '`biggest` is always the largest so far. Swap `>` for `<`, start high enough, and it finds the smallest.'
+    hints:
+      nudge: 'You’re going through a pile of files, holding on to the biggest yet. When do you swap?'
+      clue: 'If this size beats the best so far, it becomes the best so far.'
+      worked: 'Ask whether `size` is greater than `biggest`. If so, `biggest` gets `size`.'
+
+  - id: files-and-megabytes
+    type: write
+    concept: running-total
+    prompt: 'Set `sizes` to `[250, 40, 900, 60]`. Print how many files there are and what they add up to, like this: `4 files, 1250 MB`'
+    solutions:
+      - |
+        sizes = [250, 40, 900, 60]
+        count = 0
+        total = 0
+        for size in sizes:
+            count = count + 1
+            total = total + size
+        print(f"{count} files, {total} MB")
+      - |
+        sizes = [250, 40, 900, 60]
+        total = 0
+        for size in sizes:
+            total += size
+        print(f"{len(sizes)} files, {total} MB")
+    tests:
+      - name: Counts and adds four files
+        output: 4 files, 1250 MB
+      - name: Works for another list
+        given: { sizes: [5, 6, 7] }
+        output: 3 files, 18 MB
+    misconceptions:
+      - when: { output: "1 files, 250 MB\n2 files, 290 MB\n3 files, 1190 MB\n4 files, 1250 MB" }
+        example: |
+          sizes = [250, 40, 900, 60]
+          count = 0
+          total = 0
+          for size in sizes:
+              count = count + 1
+              total = total + size
+              print(f"{count} files, {total} MB")
+        say: 'The last line is just what you want. The others appear because `print` runs on every turn.'
+      - when: { output: '1 files, 60 MB' }
+        example: |
+          sizes = [250, 40, 900, 60]
+          for size in sizes:
+              count = 0
+              total = 0
+              count = count + 1
+              total = total + size
+          print(f"{count} files, {total} MB")
+        say: 'It only remembers the last file. Where do you set `count` and `total` back to 0?'
+      - when: { output: '1250 files, 1250 MB' }
+        example: |
+          sizes = [250, 40, 900, 60]
+          count = 0
+          total = 0
+          for size in sizes:
+              count = count + size
+              total = total + size
+          print(f"{count} files, {total} MB")
+        say: 'The total’s right. The count should go up by the same amount for every file, whatever its size.'
+      - when: { error: NameError }
+        example: |
+          sizes = [250, 40, 900, 60]
+          total = 0
+          for size in sizes:
+              count = count + 1
+              total = total + size
+          print(f"{count} files, {total} MB")
+        say: 'Something is being added to before it exists. Everything you build up needs a starting value above the loop.'
+    explain: 'One loop can keep several things going at once. Each needs its own starting value.'
+    hints:
+      nudge: 'You’re building up two things. What should each one be before the loop?'
+      clue: 'On each turn, add 1 to the count and the size to the total. Print after the loop.'
+      worked: 'Set both to 0, loop through the sizes updating both, then print one f-string, not indented.'
+
+recap:
+  - Set it up before the loop, update it inside, use it after.
+  - Add the item for a total. Add 1 for a count.
+  - If only the last item counts, the starting value is inside the loop.
+  - The same shape finds the biggest or the smallest.

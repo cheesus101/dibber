@@ -1,0 +1,279 @@
+id: counting-up
+title: Counting as you go
+minutes: 9
+idea: The loop gives its variable a new value on every turn, and range decides which.
+
+steps:
+  - id: what-is-n
+    type: predict
+    concept: loop-variable
+    prompt: 'The name after `for` is a variable. The loop sets it on every turn. What does this print?'
+    code: |
+      for n in range(4):
+          print(n)
+    answer: |-
+      0
+      1
+      2
+      3
+    choices: ["1\n2\n3\n4", "0\n1\n2\n3\n4", "0\n1\n2\n3", "4\n4\n4\n4"]
+    misconceptions:
+      - answer: "1\n2\n3\n4"
+        say: 'Four turns is right. But Python doesn’t start counting where people do.'
+      - answer: "0\n1\n2\n3\n4"
+        say: 'Count those lines. `range(4)` gives exactly four turns.'
+      - answer: "4\n4\n4\n4"
+        say: '`n` isn’t the 4. It changes on each turn, to show which one you’re on.'
+    explain: '`range(4)` gives four numbers and starts from 0, so it stops at 3. Python nearly always counts from 0.'
+    hints:
+      nudge: 'There are four turns. What might the first number be?'
+      clue: 'Python starts counting from nought. How far does it get in four turns?'
+      worked: 'Four numbers, starting from 0.'
+
+  - id: pages
+    type: trace
+    concept: range-edges
+    prompt: '`range` can take two numbers: where to start, and where to stop. Watch `page`, and see what it never becomes.'
+    code: |
+      for page in range(1, 4):
+          rows = page * 50
+      print(rows)
+    asks:
+      - line: 1
+        variable: page
+        question: 'What will `page` be first?'
+        misconceptions:
+          - answer: '0'
+            say: 'It starts from 0 if you don’t say otherwise. Here, the first number says otherwise.'
+      - line: 1
+        visit: 3
+        variable: page
+        question: 'And on the third turn?'
+        misconceptions:
+          - answer: '4'
+            say: 'It has only gone up by one each time. What was it on the second turn?'
+      - line: 3
+        question: 'The loop has ended. What does line 3 print?'
+        misconceptions:
+          - answer: '200'
+            say: 'That would need `page` to reach 4. Did it?'
+          - answer: '300'
+            say: 'It isn’t adding up. `rows` gets a completely new value on each turn.'
+    explain: 'The first number is included and the second isn’t. So `range(1, 4)` stops *before* 4.'
+    hints:
+      nudge: 'Watch the `page` label each time line 1 runs.'
+      clue: 'It starts at the first number, goes up by one, and stops before the second.'
+      worked: 'It goes 1, 2, 3. On the last turn, `rows` is three lots of 50.'
+
+  - id: number-the-pages
+    type: fill
+    concept: range-edges
+    prompt: 'Fill the gaps to print every page number from 1 up to and including `last`.'
+    template: |
+      last = 5
+      for page in range([[from]], [[to]]):
+          print(page)
+    solutions:
+      - { from: '1', to: last + 1 }
+      - { from: '1', to: 1 + last }
+    tests:
+      - name: Prints 1 to 5
+        output: "1\n2\n3\n4\n5"
+      - name: Prints 1 to 3
+        given: { last: 3 }
+        output: "1\n2\n3"
+    misconceptions:
+      - when: { output: "1\n2\n3\n4" }
+        example: { from: '1', to: last }
+        say: 'Page 5 is missing, because `range` stops *before* its second number. How can you make it go one further?'
+      - when: { output: "0\n1\n2\n3\n4" }
+        example: { from: '0', to: last }
+        say: 'That’s five numbers, but nobody calls the first page 0. Where should it start?'
+      - when: { output: "0\n1\n2\n3\n4\n5" }
+        example: { from: '0', to: last + 1 }
+        say: 'The end is right. Books don’t have a page 0, though.'
+      - when: { output: "1\n2\n3\n4\n5", code: '6' }
+        example: { from: '1', to: '6' }
+        say: 'Right for 5 pages. When `last` changes, the loop won’t notice.'
+    explain: '`range(1, last + 1)` is worth remembering. You’ll use it whenever people will see the numbers.'
+    hints:
+      nudge: 'Where should it start? And what’s the first number it *shouldn’t* print?'
+      clue: 'The second number is never reached, so it has to be one more than the last page.'
+      worked: 'Start at 1, and stop at `last` with one added.'
+
+  - id: changing-n
+    type: predict
+    concept: loop-variable
+    prompt: 'This loop meddles with its own variable. What gets printed?'
+    code: |
+      for n in range(3):
+          n = n + 10
+          print(n)
+    answer: |-
+      10
+      11
+      12
+    choices: ["10\n21\n32", "10\n11\n12", "10", "10\n20\n30"]
+    misconceptions:
+      - answer: "10\n21\n32"
+        say: 'That would be true if `n` kept its new value. But what does line 1 do at the start of each turn?'
+      - answer: "10"
+        say: 'It looks as if adding 10 should end the loop early. But the loop counts for itself, not by looking at `n`.'
+      - answer: "10\n20\n30"
+        say: 'Adding 10 each turn would do that, if nothing else changed `n`. What sets it at the start of every turn?'
+    explain: 'At the start of each turn, the loop gives `n` the next number, whatever you’ve done to it. The change lasts only until then.'
+    hints:
+      nudge: 'What are the three numbers that `range(3)` hands out?'
+      clue: 'Each turn begins with a fresh `n`: first 0, then 1, then 2.'
+      worked: 'Add 10 to 0, then to 1, then to 2.'
+
+  - id: photo-names
+    type: arrange
+    concept: loop-variable
+    prompt: 'Arrange the lines to print `photo1.jpg`, `photo2.jpg` and `photo3.jpg`, followed by `Finished`.'
+    lines:
+      - 'for n in range(1, 4):'
+      - '    name = f"photo{n}.jpg"'
+      - '    print(name)'
+      - 'print("Finished")'
+    start: [3, 2, 0, 1]
+    tests:
+      - name: Prints three names, then Finished
+        output: "photo1.jpg\nphoto2.jpg\nphoto3.jpg\nFinished"
+    misconceptions:
+      - when: { output: "Finished\nphoto1.jpg\nphoto2.jpg\nphoto3.jpg" }
+        example: [3, 0, 1, 2]
+        say: 'It says it’s finished before it has begun.'
+      - when: { error: NameError }
+        example: [0, 2, 1, 3]
+        say: 'On the first turn, `name` is printed before it’s been made.'
+      - when: { error: IndentationError }
+        example: [1, 0, 2, 3]
+        say: 'An indented line has to sit under a line that ends with a colon.'
+    explain: 'One f-string with `n` in it makes as many different names as you need. Batch renaming is just this, with real files.'
+    hints:
+      nudge: 'Which line starts the loop? Which two are part of it?'
+      clue: 'Inside the loop, the name has to be made before it’s printed.'
+      worked: 'Start the loop, make the name, print it, then finish with the line that isn’t indented.'
+
+  - id: day-nought
+    type: fix
+    concept: range-edges
+    prompt: 'A week of backups should be called `day-1` to `day-7`. This goes from 0 to 6. Mend it.'
+    starter: |
+      days = 7
+      for day in range(days):
+          print(f"day-{day}")
+    solutions:
+      - |
+        days = 7
+        for day in range(1, days + 1):
+            print(f"day-{day}")
+      - |
+        days = 7
+        for day in range(days):
+            print(f"day-{day + 1}")
+      - |
+        days = 7
+        for day in range(days):
+            day = day + 1
+            print(f"day-{day}")
+    tests:
+      - name: Prints day-1 to day-7
+        output: "day-1\nday-2\nday-3\nday-4\nday-5\nday-6\nday-7"
+      - name: Works for two days
+        given: { days: 2 }
+        output: "day-1\nday-2"
+    misconceptions:
+      - when: { output: "day-1\nday-2\nday-3\nday-4\nday-5\nday-6" }
+        example: |
+          days = 7
+          for day in range(1, days):
+              print(f"day-{day}")
+        say: 'It starts in the right place now, but the last day has gone. Where does `range` stop?'
+      - when: { output: "day-0\nday-1\nday-2\nday-3\nday-4\nday-5\nday-6\nday-7" }
+        example: |
+          days = 7
+          for day in range(days + 1):
+              print(f"day-{day}")
+        say: 'Day 7 is there now, but so is day 0. Tell `range` where to start as well.'
+      - when: { output: "day-0\nday-1\nday-2\nday-3\nday-4\nday-5\nday-6" }
+        example: |
+          days = 7
+          for day in range(0, days):
+              print(f"day-{day}")
+        say: 'Still 0 to 6. You could change where `range` starts and stops, or change what gets printed.'
+    explain: 'Either change the range, or add 1 as you print. Being one out is so common that programmers have a name for it: an **off-by-one error**.'
+    hints:
+      nudge: 'It prints the right number of lines. Every number is just one too small.'
+      clue: 'Move both ends of the range up by one, or add 1 inside the curly brackets.'
+      worked: 'Start the range at 1 and stop it at one more than `days`.'
+
+  - id: times-table
+    type: write
+    concept: loop-variable
+    prompt: 'You’re pricing prints. Set `price` to 4 and `most` to 5. Print a line for each quantity from 1 to `most`: first `1 x 4 = 4`, then `2 x 4 = 8`, and so on.'
+    solutions:
+      - |
+        price = 4
+        most = 5
+        for n in range(1, most + 1):
+            cost = n * price
+            print(f"{n} x {price} = {cost}")
+      - |
+        price = 4
+        most = 5
+        for n in range(1, most + 1):
+            print(f"{n} x {price} = {n * price}")
+      - |
+        price = 4
+        most = 5
+        for n in range(most):
+            count = n + 1
+            print(count, "x", price, "=", count * price)
+      - |
+        price = 4
+        most = 5
+        total = 0
+        for n in range(1, most + 1):
+            total = total + price
+            print(f"{n} x {price} = {total}")
+    tests:
+      - name: Prints 1 to 5 at a price of 4
+        output: "1 x 4 = 4\n2 x 4 = 8\n3 x 4 = 12\n4 x 4 = 16\n5 x 4 = 20"
+      - name: Works for another price
+        given: { price: 7, most: 2 }
+        output: "1 x 7 = 7\n2 x 7 = 14"
+    misconceptions:
+      - when: { output: "1 x 4 = 4\n2 x 4 = 8\n3 x 4 = 12\n4 x 4 = 16" }
+        example: |
+          price = 4
+          most = 5
+          for n in range(1, most):
+              print(f"{n} x {price} = {n * price}")
+        say: 'The last line is missing. `range` stops before its second number.'
+      - when: { output: "0 x 4 = 0\n1 x 4 = 4\n2 x 4 = 8\n3 x 4 = 12\n4 x 4 = 16" }
+        example: |
+          price = 4
+          most = 5
+          for n in range(most):
+              print(f"{n} x {price} = {n * price}")
+        say: 'It starts from none and stops too soon. You want quantities from 1 up to `most`.'
+      - when: { output: "1 x 4 = 1 * 4\n2 x 4 = 2 * 4\n3 x 4 = 3 * 4\n4 x 4 = 4 * 4\n5 x 4 = 5 * 4" }
+        example: |
+          price = 4
+          most = 5
+          for n in range(1, most + 1):
+              print(f"{n} x {price} = {n} * {price}")
+        say: 'The sum is being shown, not worked out. Put the whole of it inside one pair of curly brackets.'
+    explain: 'Four lines of code, and a table of any length. Set `most` to 1000 if you like.'
+    hints:
+      nudge: 'What changes from line to line, and what stays the same?'
+      clue: 'Loop over the quantities from 1. Then use an f-string with the quantity, the price and the two multiplied.'
+      worked: 'Use `range(1, most + 1)`. Inside, multiply `n` by `price`, then print an f-string with all three values.'
+
+recap:
+  - '`range(4)` gives 0, 1, 2, 3.'
+  - '`range(1, 5)` includes the 1 and stops before the 5.'
+  - The loop sets its variable afresh at the start of every turn.
+  - If a list of numbers is one out, look at both ends of the range.

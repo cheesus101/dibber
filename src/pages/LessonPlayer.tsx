@@ -4,6 +4,7 @@ import { startingStep } from '../engine/program.ts';
 import { allEvents, record } from '../progress/log.ts';
 import { programFrom } from '../progress/summary.ts';
 import { CodeStep } from '../steps/CodeStep.tsx';
+import { GridStep } from '../steps/GridStep.tsx';
 import { PredictStep } from '../steps/PredictStep.tsx';
 import { STEP_NAMES, type StepProps } from '../steps/StepFrame.tsx';
 import { TraceStep } from '../steps/TraceStep.tsx';
@@ -17,6 +18,8 @@ function StepView(props: StepProps<Step>) {
       return <PredictStep step={step} {...rest} />;
     case 'trace':
       return <TraceStep step={step} {...rest} />;
+    case 'grid':
+      return <GridStep step={step} {...rest} />;
     default:
       return <CodeStep step={step} {...rest} />;
   }
