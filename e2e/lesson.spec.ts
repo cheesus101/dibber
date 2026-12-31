@@ -5,7 +5,10 @@ import { button, lesson, next, openLesson, playStep } from './play.ts';
 test('the whole lesson can be played, mistakes and all', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(String(error)));
-  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  page.on('console', (message) => {
+    // Safari points out a viewport setting that is only for Android. It does no harm.
+    if (message.type() === 'error' && !message.text().includes('interactive-widget')) problems.push(message.text());
+  });
 
   await openLesson(page);
   for (const [index, step] of lesson.steps.entries()) {

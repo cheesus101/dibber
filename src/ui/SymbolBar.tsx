@@ -14,9 +14,10 @@ export interface TypingTarget {
 
 /** The symbols Python needs that phone keyboards hide. Touch screens only. */
 export function SymbolBar({ target }: { target: () => TypingTarget | null }) {
-  // Keep focus where it is, so the on-screen keyboard stays open.
+  // Keep focus where it is, so the on-screen keyboard stays open. This has to be
+  // mousedown: cancelling pointerdown or touchstart makes Safari drop the tap.
   const press = (action: (target: TypingTarget) => void) => ({
-    onPointerDown: (event: React.PointerEvent) => event.preventDefault(),
+    onMouseDown: (event: React.MouseEvent) => event.preventDefault(),
     onClick: () => {
       const current = target();
       if (current) action(current);

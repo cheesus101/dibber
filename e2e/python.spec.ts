@@ -50,6 +50,7 @@ test('code can be typed by hand and with the symbol keys', async ({ page, hasTou
     await button(page, 'asterisk').tap();
     await type('4');
     await button(page, 'close bracket').tap();
+    await expect(page.getByRole('textbox', { name: 'Your program' })).toBeFocused();
   }
   await button(page, 'Run').click();
   await expect(page.locator('.screen')).toHaveText(hasTouch ? /^hello\s+12\s*$/ : /^hello\s*$/);
