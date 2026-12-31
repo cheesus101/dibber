@@ -8,10 +8,45 @@ const Row = ({ y, gap, size, offset }: { y: number; gap: number; size: number; o
   </g>
 );
 
-/** The allotment. Something grows in the front plot once the lesson is done. */
-export function Garden({ grown = false, mood = 'ready' }: { grown?: boolean; mood?: Mood }) {
+/** Hills and soil are cut off at the picture's edge, so a mirror image can carry on from there. */
+const Hills = () => (
+  <svg width="1200" height="560">
+      <path className="g-hill-far" d="M0 292C120 292 200 224 330 232C520 244 600 300 760 300C950 300 1050 248 1200 248V400H0Z" />
+      <path className="g-hill" d="M0 346C160 346 260 302 420 306C620 312 700 342 860 342C1020 342 1080 322 1200 322V384H0Z" />
+  </svg>
+);
+const Land = () => (
+  <svg width="1200" height="560">
+      <g className="g-fence">
+        {Array.from({ length: 22 }, (_, i) => (
+          <path key={i} d={`M${i * 58 - 10} 336v44`} />
+        ))}
+        <path d="M-10 350H1210M-10 368H1210" />
+      </g>
+      <path className="g-soil" d="M0 384C240 384 340 373 600 373S960 384 1200 384V560H0Z" />
+      <Row y={412} gap={92} size={34} offset={20} />
+      <Row y={458} gap={128} size={48} offset={52} />
+      <Row y={520} gap={178} size={66} offset={-4} />
+  </svg>
+);
+const JUST_ONE = ['translate(0)'];
+const WITH_MIRRORS = ['translate(1) scale(-1 1)', 'translate(2399) scale(-1 1)', 'translate(0)'];
+
+interface Props {
+  /** Something grows in the front plot once a lesson is done. */
+  grown?: boolean;
+  mood?: Mood;
+  /** Written on the plant label. */
+  label?: string;
+  /** Shows the whole picture and carries the land on to either side, for a wide strip. */
+  wide?: boolean;
+}
+
+/** The allotment. */
+export function Garden({ grown = false, mood = 'ready', label, wide = false }: Props) {
+  const copies = wide ? WITH_MIRRORS : JUST_ONE;
   return (
-    <svg className="garden" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <svg className="garden" viewBox="0 0 1200 560" preserveAspectRatio={`xMidYMax ${wide ? 'meet' : 'slice'}`} aria-hidden="true">
       <circle className="g-sun" cx="820" cy="120" r="54" />
       <circle className="g-moon-bite" cx="842" cy="104" r="48" />
       <g className="g-stars">
@@ -23,8 +58,7 @@ export function Garden({ grown = false, mood = 'ready' }: { grown?: boolean; moo
         <path d="M592 118h128a26 26 0 0 0 0-52 44 44 0 0 0-84-10 34 34 0 0 0-44 62Z" />
         <path d="M982 186h104a20 20 0 0 0 0-42 35 35 0 0 0-68-8 27 27 0 0 0-36 50Z" />
       </g>
-      <path className="g-hill-far" d="M0 300c180-90 330-80 520-20s400 40 680-60v340H0Z" />
-      <path className="g-hill" d="M0 350c220-70 430-50 640-14s380 20 560-30v254H0Z" />
+      {copies.map((place) => <g key={place} transform={place}><Hills /></g>)}
       <g>
         <path className="g-shed" d="M296 250h128v110H296Z" />
         <path className="g-shed-line" d="M328 250v110M360 250v110M392 250v110" />
@@ -32,16 +66,7 @@ export function Garden({ grown = false, mood = 'ready' }: { grown?: boolean; moo
         <rect className="g-window" x="312" y="274" width="38" height="34" rx="3" />
         <path className="g-door" d="M366 282h42v78h-42Z" />
       </g>
-      <g className="g-fence">
-        {Array.from({ length: 22 }, (_, i) => (
-          <path key={i} d={`M${i * 58 - 10} 336v44`} />
-        ))}
-        <path d="M-10 350H1210M-10 368H1210" />
-      </g>
-      <path className="g-soil" d="M0 384c300-16 820-16 1200 0v176H0Z" />
-      <Row y={412} gap={92} size={34} offset={20} />
-      <Row y={458} gap={128} size={48} offset={52} />
-      <Row y={520} gap={178} size={66} offset={-4} />
+      {copies.map((place) => <g key={place} transform={place}><Land /></g>)}
       <g transform="translate(662 512)">
         {grown ? (
           <g className="g-plant">
@@ -56,10 +81,12 @@ export function Garden({ grown = false, mood = 'ready' }: { grown?: boolean; moo
           <ellipse className="g-hole" cx="0" cy="2" rx="22" ry="8" />
         )}
       </g>
-      <g transform="translate(748 452) rotate(5)">
-        <path className="g-label" d="M-24-42h48V20L0 66-24 20Z" />
-        <text className="g-label-text" x="0" y="8" textAnchor="middle">1</text>
-      </g>
+      {label && (
+        <g transform="translate(748 452) rotate(5)">
+          <path className="g-label" d="M-24-42h48V20L0 66-24 20Z" />
+          <text className="g-label-text" x="0" y="8" textAnchor="middle">{label}</text>
+        </g>
+      )}
       <g transform="translate(462 296) scale(1.36)">
         <DibberParts mood={mood} />
       </g>

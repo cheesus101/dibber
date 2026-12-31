@@ -51,7 +51,10 @@ commit, a file or anything else on GitHub.
    and write. From unit 8, mostly a blank editor.
 9. Each unit ends with a small practical project.
 10. Use the student's world for examples: files, storage, rows, downloads.
-11. Don't use something that hasn't been taught. If a step needs a new symbol,
+11. Put one real trick in each lesson, about the middle, with straightforward steps
+    either side. The student asked for more of these after lesson one. It should
+    catch a wrong idea people really have, never hinge on careful reading alone.
+12. Don't use something that hasn't been taught. If a step needs a new symbol,
     say what it means in the prompt.
 
 UK English. Plain and warm, no exclamation marks, no jargon without a reason.
@@ -73,6 +76,9 @@ Every step has `id`, `type`, `concept`, `prompt`, `explain` and `hints`, plus:
 | `arrange` | `lines` in a working order, shuffled `start`, `alsoWorks`, `tests`, `misconceptions` |
 | `fill` | `template` with `[[gaps]]`, two or more `solutions`, `tests`, `misconceptions` |
 | `fix`, `write` | `starter`, two or more `solutions`, `tests`, `misconceptions` |
+
+On a phone, any `` `code` `` in a prompt becomes a button that types it. So put names
+and text the learner must reproduce in backticks, and never put an answer there.
 
 Text allows `` `code` ``, `**bold**` and `*emphasis*` only.
 
@@ -104,7 +110,10 @@ built yet.
 - `src/steps/` has one component per kind of exercise. `StepFrame` holds the
   shared prompt, hints, feedback and buttons.
 - `src/progress/log.ts` keeps a list of events in the browser. Never change what
-  an existing event means: people's saved progress depends on it.
+  an existing event means: people's saved progress depends on it. Everything
+  shown on the map (`summary.ts`) is worked out from that list.
+- The address holds the open lesson (`#names-for-values`), so the phone's back
+  button returns to the map.
 - `src/sw.js` makes it work offline. Python ships with the app from
   `node_modules/pyodide`, never from an outside service.
 - The app is served from a subfolder on GitHub Pages, so use relative URLs.
@@ -119,8 +128,10 @@ laptop sizes, in light and dark.
 
 ## Build order
 
-1. ~~One polished lesson on variables.~~ Built. Waiting for the student's feedback.
-2. Course map, progress saving with JSON export and import, streak.
+1. ~~One polished lesson on variables.~~ Done. The student found the difficulty about
+   right, liked the trick question in the middle, and wanted less copying out by
+   hand on the phone.
+2. ~~Course map, progress saving with JSON export and import, streak.~~ Done.
 3. The rest of units 1–3, with the grid puzzles. **Stop for feedback on difficulty.**
 4. Spaced repetition, then the remaining units.
 

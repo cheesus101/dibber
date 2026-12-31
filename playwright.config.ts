@@ -19,8 +19,8 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } } },
     { name: 'phone', use: { ...devices['Pixel 7'] } },
-    { name: 'small-phone', use: { ...devices['iPhone SE'], browserName: 'chromium' }, testMatch: /lesson|layout|pictures/ },
+    { name: 'small-phone', use: { ...devices['iPhone SE'], browserName: 'chromium' }, testMatch: /lesson|layout|map|pictures/ },
     // Safari's engine isn't installed everywhere, so it runs on GitHub.
-    ...(process.env.CI ? [{ name: 'iphone', use: { ...devices['iPhone 15'] }, testMatch: /lesson|python/ }] : []),
+    ...(process.env.CI ? [{ name: 'iphone', use: { ...devices['iPhone 15'] }, testMatch: /lesson|map|python/ }] : []),
   ],
 });

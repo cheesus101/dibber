@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
-import type { Lesson, Step } from './content/schema.ts';
-import { record } from './progress/log.ts';
-import { CodeStep } from './steps/CodeStep.tsx';
-import { PredictStep } from './steps/PredictStep.tsx';
-import { STEP_NAMES, type StepProps } from './steps/StepFrame.tsx';
-import { TraceStep } from './steps/TraceStep.tsx';
-import { Close } from './ui/icons.tsx';
-import { ThemeButton } from './ui/ThemeButton.tsx';
+import { useEffect, useMemo, useState } from 'react';
+import type { Lesson, Step } from '../content/schema.ts';
+import { startingStep } from '../engine/program.ts';
+import { allEvents, record } from '../progress/log.ts';
+import { programFrom } from '../progress/summary.ts';
+import { CodeStep } from '../steps/CodeStep.tsx';
+import { PredictStep } from '../steps/PredictStep.tsx';
+import { STEP_NAMES, type StepProps } from '../steps/StepFrame.tsx';
+import { TraceStep } from '../steps/TraceStep.tsx';
+import { Close } from '../ui/icons.tsx';
+import { ThemeButton } from '../ui/ThemeButton.tsx';
 
 function StepView(props: StepProps<Step>) {
   const { step, ...rest } = props;
@@ -29,7 +31,10 @@ interface Props {
 
 export function LessonPlayer({ lesson, startAt, onLeave, onFinish }: Props) {
   const [index, setIndex] = useState(startAt);
-  const step = lesson.steps[index]!;
+  const step = useMemo(() => {
+    const before = lesson.steps[index - 1];
+    return startingStep(lesson, index, before && programFrom(allEvents(), lesson.id, before.id));
+  }, [lesson, index]);
   const total = lesson.steps.length;
 
   useEffect(() => {
@@ -62,8 +67,8 @@ export function LessonPlayer({ lesson, startAt, onLeave, onFinish }: Props) {
         last={index === total - 1}
         onAttempt={(correct, say) => record({ kind: 'attempt', lesson: lesson.id, step: step.id, concept: step.concept, correct, say })}
         onHint={(level) => record({ kind: 'hint', lesson: lesson.id, step: step.id, concept: step.concept, level })}
-        onContinue={() => {
-          record({ kind: 'done', lesson: lesson.id, step: step.id });
+        onContinue={(code) => {
+          record({ kind: 'done', lesson: lesson.id, step: step.id, code });
           if (index < total - 1) return setIndex(index + 1);
           record({ kind: 'finish', lesson: lesson.id });
           onFinish();

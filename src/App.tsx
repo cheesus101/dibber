@@ -1,89 +1,90 @@
-import { useEffect, useRef, useState } from 'react';
-import { course, loadLesson } from './content/load.ts';
+import { useEffect, useState } from 'react';
+import { cards, loadLesson, type PlacedCard } from './content/load.ts';
 import type { Lesson } from './content/schema.ts';
-import { LessonPlayer } from './LessonPlayer.tsx';
-import { hasFinished, latestVisit, stepsDone } from './progress/log.ts';
-import { Garden } from './ui/Garden.tsx';
-import { Rich } from './ui/Rich.tsx';
-import { ThemeButton } from './ui/ThemeButton.tsx';
+import { Finished } from './pages/Finished.tsx';
+import { Home } from './pages/Home.tsx';
+import { LessonPlayer } from './pages/LessonPlayer.tsx';
+import { allEvents } from './progress/log.ts';
+import { lessonProgress } from './progress/summary.ts';
 
-const lessonId = course.units[0]!.lessons[0]!;
+const cardInAddress = () => cards.find((card) => card.id === location.hash.slice(1));
 
+/**
+ * The address holds the open lesson, so a phone's back button returns to the
+ * map instead of closing the app.
+ */
 export function App() {
+  const [open, setOpen] = useState(() => {
+    const card = cardInAddress();
+    return card && { card, startAt: lessonProgress(allEvents(), card).resumeAt };
+  });
   const [lesson, setLesson] = useState<Lesson>();
-  const [view, setView] = useState<'home' | 'lesson' | 'finished'>('home');
-  const [startAt, setStartAt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [finished, setFinished] = useState(false);
 
-  useEffect(() => void loadLesson(lessonId).then(setLesson), []);
-  if (!lesson) return null;
+  useEffect(() => {
+    const follow = () => {
+      const card = cardInAddress();
+      setFinished(false);
+      setOpen((now) => (now?.card.id === card?.id ? now : card && { card, startAt: lessonProgress(allEvents(), card).resumeAt }));
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
 
-  const begin = (at: number) => {
-    setStartAt(at);
-    setView('lesson');
+  const id = open?.card.id;
+  useEffect(() => {
+    setLesson(undefined);
+    setFailed(false);
+    if (!id) return;
+    let wanted = true;
+    loadLesson(id).then(
+      (loaded) => wanted && setLesson(loaded),
+      () => wanted && setFailed(true),
+    );
+    return () => {
+      wanted = false;
+    };
+  }, [id]);
+
+  const start = (card: PlacedCard, startAt: number) => {
+    setFinished(false);
+    setOpen({ card, startAt });
+    // Going straight on to the next lesson still leaves the map one step back.
+    if (open) location.replace(`#${card.id}`);
+    else location.hash = card.id;
   };
-  if (view === 'lesson') {
-    return <LessonPlayer lesson={lesson} startAt={startAt} onLeave={() => setView('home')} onFinish={() => setView('finished')} />;
+  const goHome = () => {
+    // Replace the lesson's entry, so "back" on the map leaves the app as expected.
+    history.replaceState(null, '', location.pathname + location.search);
+    setFinished(false);
+    setOpen(undefined);
+    window.scrollTo(0, 0);
+  };
+
+  if (!open) return <Home onOpen={start} />;
+  if (failed) {
+    return (
+      <main className="problem">
+        <h1>That lesson didn’t load</h1>
+        <p>Check your connection, then try again.</p>
+        <button type="button" className="button button-main" onClick={() => location.reload()}>Try again</button>
+      </main>
+    );
   }
-  if (view === 'finished') return <Finished lesson={lesson} onHome={() => setView('home')} onAgain={() => begin(0)} />;
-  return <Home lesson={lesson} onBegin={begin} />;
-}
-
-function Home({ lesson, onBegin }: { lesson: Lesson; onBegin: (at: number) => void }) {
-  const done = stepsDone(lesson.id);
-  const finished = hasFinished(lesson.id);
-  const carryOn = done > 0 && done < lesson.steps.length;
+  if (lesson?.id !== open.card.id) return null;
+  if (finished) return <Finished lesson={lesson} card={open.card} onHome={goHome} onNext={(card) => start(card, 0)} />;
   return (
-    <div className="home">
-      <header className="home-bar">
-        <span className="wordmark">Dibber</span>
-        <ThemeButton />
-      </header>
-      <main className="home-main">
-        <p className="home-unit">Unit 1: {course.units[0]!.title}</p>
-        <h1>{lesson.title}</h1>
-        <p>{carryOn ? `You’ve done ${done} of ${lesson.steps.length} steps.` : `${lesson.steps.length} steps, about ${lesson.minutes} minutes.`}</p>
-        <div className="home-actions">
-          <button type="button" className="button button-main button-large" onClick={() => onBegin(carryOn ? done : 0)}>
-            {carryOn ? 'Carry on' : finished ? 'Do it again' : 'Start lesson 1'}
-          </button>
-          {carryOn && <button type="button" className="button button-large" onClick={() => onBegin(0)}>Start over</button>}
-        </div>
-      </main>
-      <Garden grown={finished} mood={finished ? 'happy' : 'ready'} />
-    </div>
-  );
-}
-
-function Finished({ lesson, onHome, onAgain }: { lesson: Lesson; onHome: () => void; onAgain: () => void }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
-  const visit = latestVisit(lesson.id);
-  const slipped = (id: string) => visit.some((e) => 'step' in e && e.step === id && ((e.kind === 'attempt' && !e.correct) || (e.kind === 'hint' && e.level === 3)));
-  const tricky = lesson.steps.filter((step) => slipped(step.id));
-  const firstTime = lesson.steps.length - tricky.length;
-  return (
-    <div className="finished">
-      <Garden grown mood="happy" />
-      <main>
-        <h1 ref={heading} tabIndex={-1}>Lesson 1 is in the ground</h1>
-        <p className="score">All {lesson.steps.length} steps done{firstTime > 0 && `, ${firstTime === lesson.steps.length ? 'every one' : firstTime} right first time`}.</p>
-        <div className="finished-lists">
-          <section>
-            <h2>What you worked out</h2>
-            <ul>{lesson.recap.map((item) => <li key={item}><Rich>{item}</Rich></li>)}</ul>
-          </section>
-          {tricky.length > 0 && (
-            <section>
-              <h2>Worth another look</h2>
-              <ul>{tricky.map((step) => <li key={step.id}>{course.concepts[step.concept]}</li>)}</ul>
-            </section>
-          )}
-        </div>
-        <div className="home-actions">
-          <button type="button" className="button button-main button-large" onClick={onHome}>Back to the garden</button>
-          <button type="button" className="button button-large" onClick={onAgain}>Do it again</button>
-        </div>
-      </main>
-    </div>
+    <LessonPlayer
+      key={`${open.card.id} ${open.startAt}`}
+      lesson={lesson}
+      startAt={open.startAt}
+      onLeave={goHome}
+      onFinish={() => {
+        setFinished(true);
+        void navigator.storage?.persist?.();
+      }}
+    />
   );
 }

@@ -1,20 +1,22 @@
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
-import { defaultKeymap, history, historyKeymap, indentWithTab, undo } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentLess, indentMore, indentWithTab, undo } from '@codemirror/commands';
 import { python } from '@codemirror/lang-python';
-import { bracketMatching, indentUnit, syntaxHighlighting } from '@codemirror/language';
+import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { EditorState, Prec } from '@codemirror/state';
 import { drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 import { highlighter } from './highlight.ts';
+import { namePieces } from './names.ts';
 import { SymbolBar } from './SymbolBar.tsx';
 
 interface Props {
   start: string;
   onChange: (code: string) => void;
   onSubmit: () => void;
+  names: string[];
 }
 
-export function Editor({ start, onChange, onSubmit }: Props) {
+export function Editor({ start, onChange, onSubmit, names }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const latest = useRef({ onChange, onSubmit });
@@ -33,13 +35,15 @@ export function Editor({ start, onChange, onSubmit }: Props) {
           drawSelection(),
           python(),
           indentUnit.of('    '),
+          // Lines `else:` and `elif` up with their `if` as they are typed.
+          indentOnInput(),
           bracketMatching(),
           closeBrackets(),
           highlightActiveLine(),
           syntaxHighlighting(highlighter),
           EditorView.lineWrapping,
           // Keep the typing line clear of the symbol keys, which float over the editor's end.
-          EditorView.scrollMargins.of(() => (document.documentElement.classList.contains('keyboard-open') ? { bottom: 64 } : null)),
+          EditorView.scrollMargins.of(() => (document.documentElement.classList.contains('keyboard-open') ? { bottom: 112 } : null)),
           keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.contentAttributes.of({
             'aria-label': 'Your program',
@@ -64,6 +68,8 @@ export function Editor({ start, onChange, onSubmit }: Props) {
     <div className="editor">
       <div ref={host} />
       <SymbolBar
+        lines
+        names={names}
         target={() => {
           const editor = view.current;
           if (!editor) return null;
@@ -75,6 +81,12 @@ export function Editor({ start, onChange, onSubmit }: Props) {
               editor.dispatch({ selection: { anchor: head }, scrollIntoView: true });
             },
             undo: () => void undo(editor),
+            indent: (by) => void (by > 0 ? indentMore : indentLess)(editor),
+            insertName: (name) => {
+              const { from, to } = editor.state.selection.main;
+              const { text, caret } = namePieces(name, editor.state.sliceDoc(Math.max(0, from - 1), from));
+              editor.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + caret }, scrollIntoView: true, userEvent: 'input.type' });
+            },
           };
         }}
       />

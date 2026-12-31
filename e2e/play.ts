@@ -13,7 +13,7 @@ export const plainText = (text: string) => text.replace(/`([^`]+)`/g, '$1').repl
 
 export async function openLesson(page: Page) {
   await page.goto('./');
-  await button(page, 'Start lesson 1').click();
+  await button(page, 'Start').click();
 }
 
 /** Selects everything the way a phone's "Select All" does. Keyboard shortcuts differ between systems. */

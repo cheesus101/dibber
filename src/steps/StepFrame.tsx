@@ -8,7 +8,8 @@ export interface StepProps<S extends Step> {
   step: S;
   onAttempt: (correct: boolean, say?: string) => void;
   onHint: (level: number) => void;
-  onContinue: () => void;
+  /** Given the finished program, where there is one. */
+  onContinue: (code?: string) => void;
   last: boolean;
 }
 
@@ -97,7 +98,7 @@ export function StepFrame({ step, children, say, attempts, done, solution, actio
           </div>
           <div className="actions">
             {done ? (
-              <button ref={next} type="button" className="button button-main" onClick={onContinue}>
+              <button ref={next} type="button" className="button button-main" onClick={() => onContinue()}>
                 {last ? 'Finish lesson' : 'Continue'}
               </button>
             ) : (

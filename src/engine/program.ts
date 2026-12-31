@@ -1,5 +1,5 @@
 /** Turns whatever the learner did in a step into a Python program to run. */
-import type { CodeStep, StepOf } from '../content/schema.ts';
+import type { CodeStep, Lesson, Step, StepOf } from '../content/schema.ts';
 
 export type Attempt = string | number[] | Record<string, string>;
 
@@ -40,6 +40,15 @@ export function startingAttempt(step: CodeStep): Attempt {
     default:
       return step.starter;
   }
+}
+
+/** A step as the learner first sees it. Some carry on from the program written in the step before. */
+export function startingStep(lesson: Lesson, index: number, own?: string): Step {
+  const step = lesson.steps[index]!;
+  if (step.type !== 'write' || !step.continues) return step;
+  const before = lesson.steps[index - 1];
+  const program = own ?? (before?.type === 'write' ? before.solutions[0]! : '');
+  return { ...step, starter: `${program.trimEnd()}\n` };
 }
 
 export function correctAttempts(step: CodeStep): Attempt[] {

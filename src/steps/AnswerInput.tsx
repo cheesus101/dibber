@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { namePieces } from '../ui/names.ts';
+import type { TypingTarget } from '../ui/SymbolBar.tsx';
 
 interface Props {
   label: string;
@@ -26,16 +28,21 @@ export function AnswerInput({ label, value, onChange, multiline }: Props) {
 }
 
 /** Types into an ordinary input as if the learner had pressed the key. */
-export function inputTarget(input: HTMLInputElement | null, onChange: (value: string) => void) {
+export function inputTarget(input: HTMLInputElement | null, onChange: (value: string) => void): TypingTarget | null {
   if (!input) return null;
   input.focus();
+  const put = (text: string, caretIn: number) => {
+    const at = input.selectionStart ?? input.value.length;
+    input.setRangeText(text, at, input.selectionEnd ?? at, 'end');
+    onChange(input.value);
+    requestAnimationFrame(() => input.setSelectionRange(at + caretIn, at + caretIn));
+  };
   return {
-    insert(text: string) {
+    insert: (text) => put(text, text.length),
+    insertName(name) {
       const at = input.selectionStart ?? input.value.length;
-      input.setRangeText(text, at, input.selectionEnd ?? at, 'end');
-      onChange(input.value);
-      const caret = at + text.length;
-      requestAnimationFrame(() => input.setSelectionRange(caret, caret));
+      const { text, caret } = namePieces(name, input.value.slice(Math.max(0, at - 1), at));
+      put(text, caret);
     },
     move(by: -1 | 1) {
       const at = Math.max(0, (input.selectionStart ?? 0) + by);

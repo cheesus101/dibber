@@ -3,7 +3,8 @@ import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { parseContent } from './src/content/read.ts';
+import { buildCourseMap, contentDir, parseContent } from './src/content/read.ts';
+import type { Course, Lesson } from './src/content/schema.ts';
 
 const root = import.meta.dirname;
 const pyodideDir = resolve(root, 'node_modules/pyodide');
@@ -20,7 +21,15 @@ function content(): Plugin {
     name: 'dibber-content',
     transform(source, id) {
       if (!id.endsWith('.yaml')) return null;
-      return { code: `export default ${JSON.stringify(parseContent(id, source))}`, map: null };
+      let data: unknown = parseContent(id, source);
+      if (id.endsWith('course.yaml')) {
+        data = buildCourseMap(data as Course, (lesson) => {
+          const file = resolve(contentDir, `lessons/${lesson}.yaml`);
+          this.addWatchFile(file);
+          return parseContent(file) as Lesson;
+        });
+      }
+      return { code: `export default ${JSON.stringify(data)}`, map: null };
     },
   };
 }

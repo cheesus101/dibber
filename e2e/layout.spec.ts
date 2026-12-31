@@ -8,7 +8,7 @@ async function inspect(page: Page, where: string) {
     const scrolls = (element: Element | null): boolean =>
       !!element && (['auto', 'scroll'].includes(getComputedStyle(element).overflowX) || scrolls(element.parentElement));
     return [...document.querySelectorAll('main *, header *, footer *')]
-      .filter((e) => !e.closest('svg, .symbols, .visually-hidden') && e.getBoundingClientRect().right > edge + 1 && !scrolls(e.parentElement))
+      .filter((e) => !e.closest('svg, .keys, .visually-hidden') && e.getBoundingClientRect().right > edge + 1 && !scrolls(e.parentElement))
       .map((e) => `${e.tagName}.${e.className}`);
   });
   expect(spill, `${where}: nothing runs off the side`).toEqual([]);

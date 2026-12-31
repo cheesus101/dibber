@@ -7,6 +7,7 @@ import { Code, disguiseGap } from '../ui/Code.tsx';
 import { Editor } from '../ui/Editor.tsx';
 import { closeKeyboard, reveal } from '../ui/screen.ts';
 import { Output, type Outcome } from '../ui/Output.tsx';
+import { namesFor } from '../ui/names.ts';
 import { PythonStatus, usePython } from '../ui/PythonStatus.tsx';
 import { SymbolBar } from '../ui/SymbolBar.tsx';
 import { inputTarget, plainTyping } from './AnswerInput.tsx';
@@ -23,6 +24,7 @@ export function CodeStep({ step, onAttempt, ...frame }: StepProps<CodeStepData>)
   const python = usePython();
   const result = useRef<HTMLDivElement>(null);
   const done = verdict?.correct ?? false;
+  const names = namesFor(step.prompt, step.type === 'arrange' ? '' : toProgram(step, attempt));
   const unfinished = step.type === 'fill' && Object.values(attempt as Record<string, string>).some((text) => !text.trim());
 
   const perform = async (action: () => Promise<Outcome>) => {
@@ -53,6 +55,7 @@ export function CodeStep({ step, onAttempt, ...frame }: StepProps<CodeStepData>)
   return (
     <StepFrame
       {...frame}
+      onContinue={() => frame.onContinue(toProgram(step, attempt))}
       step={step}
       say={verdict?.say}
       attempts={attempts}
@@ -68,8 +71,8 @@ export function CodeStep({ step, onAttempt, ...frame }: StepProps<CodeStepData>)
       }
     >
       {step.type === 'arrange' && <SortableLines lines={step.lines} order={attempt as number[]} onChange={setAttempt} disabled={done} />}
-      {step.type === 'fill' && <Gaps step={step} values={attempt as Record<string, string>} onChange={setAttempt} onSubmit={() => void check()} disabled={done} />}
-      {(step.type === 'fix' || step.type === 'write') && <Editor start={step.starter} onChange={setAttempt} onSubmit={() => void check()} />}
+      {step.type === 'fill' && <Gaps step={step} values={attempt as Record<string, string>} onChange={setAttempt} onSubmit={() => void check()} disabled={done} names={names} />}
+      {(step.type === 'fix' || step.type === 'write') && <Editor start={step.starter} onChange={setAttempt} onSubmit={() => void check()} names={names} />}
       {busy && python.state !== 'ready' && <PythonStatus />}
       <div ref={result}>{shown && <Output outcome={shown.outcome} code={shown.code} />}</div>
     </StepFrame>
@@ -82,9 +85,10 @@ interface GapsProps {
   onChange: (values: Record<string, string>) => void;
   onSubmit: () => void;
   disabled: boolean;
+  names: string[];
 }
 
-function Gaps({ step, values, onChange, onSubmit, disabled }: GapsProps) {
+function Gaps({ step, values, onChange, onSubmit, disabled, names: suggestions }: GapsProps) {
   const focused = useRef<{ name: string; input: HTMLInputElement }>(null);
   const names = Object.keys(values);
   const template = splitTemplate(step.template)
@@ -111,7 +115,7 @@ function Gaps({ step, values, onChange, onSubmit, disabled }: GapsProps) {
           />
         )}
       />
-      <SymbolBar target={() => (focused.current ? inputTarget(focused.current.input, set(focused.current.name)) : null)} />
+      <SymbolBar names={suggestions} target={() => (focused.current ? inputTarget(focused.current.input, set(focused.current.name)) : null)} />
     </div>
   );
 }

@@ -28,10 +28,13 @@ test('a lesson left halfway can be carried on after closing the page', async ({ 
   await playStep(page, lesson.steps[0]!, { mistakes: false });
   await next(page);
   await expect(page.locator(`[data-step="${lesson.steps[1]!.id}"]`)).toBeVisible();
+  const second = page.locator(`[data-step="${lesson.steps[1]!.id}"]`);
   await page.reload();
+  await expect(second).toBeVisible();
+  await page.goto('./');
   await expect(page.getByText(`1 of ${lesson.steps.length} steps`)).toBeVisible();
   await button(page, 'Carry on').click();
-  await expect(page.locator(`[data-step="${lesson.steps[1]!.id}"]`)).toBeVisible();
+  await expect(second).toBeVisible();
 });
 
 test('a question stays in view after a wrong answer', async ({ page }) => {

@@ -84,7 +84,7 @@ test('the lesson can be played with only a keyboard', async ({ page }, info) => 
     }
     throw new Error(`Couldn’t reach ${name} with Tab`);
   };
-  await tabTo('Start lesson 1');
+  await tabTo('Start');
   await page.keyboard.press('Enter');
 
   // Choices: arrow keys move between them, Enter checks.

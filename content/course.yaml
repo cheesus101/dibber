@@ -1,18 +1,19 @@
 units:
   - id: variables-and-types
     title: Variables and types
+    planned: 5
     lessons: [names-for-values]
-  - { id: conditionals, title: Conditionals, lessons: [] }
-  - { id: loops, title: Loops, lessons: [] }
-  - { id: functions, title: Functions, lessons: [] }
-  - { id: strings, title: Strings, lessons: [] }
-  - { id: lists, title: Lists, lessons: [] }
-  - { id: dictionaries, title: Dictionaries, lessons: [] }
-  - { id: debugging-and-errors, title: Debugging and errors, lessons: [] }
-  - { id: modules, title: Modules, lessons: [] }
-  - { id: files, title: Files, lessons: [] }
-  - { id: classes, title: Basic classes, lessons: [] }
-  - { id: automation, title: Automation, lessons: [] }
+  - { id: conditionals, title: Conditionals, planned: 4, lessons: [] }
+  - { id: loops, title: Loops, planned: 5, lessons: [] }
+  - { id: functions, title: Functions, planned: 5, lessons: [] }
+  - { id: strings, title: Strings, planned: 5, lessons: [] }
+  - { id: lists, title: Lists, planned: 5, lessons: [] }
+  - { id: dictionaries, title: Dictionaries, planned: 4, lessons: [] }
+  - { id: debugging-and-errors, title: Debugging and errors, planned: 4, lessons: [] }
+  - { id: modules, title: Modules, planned: 3, lessons: [] }
+  - { id: files, title: Files, planned: 6, lessons: [] }
+  - { id: classes, title: Basic classes, planned: 3, lessons: [] }
+  - { id: automation, title: Automation, planned: 3, lessons: [] }
 
 concepts:
   naming-a-value: Giving a value a name

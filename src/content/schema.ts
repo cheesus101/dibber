@@ -147,29 +147,56 @@ const write = z.strictObject({
   type: z.literal('write'),
   ...editorStep,
   /** May be empty. Ends with a blank line, ready to type on. */
-  starter: z.string().transform((s) => (s.trim() ? s.trimEnd() + '\n' : '')),
+  starter: z.string().default('').transform((s) => (s.trim() ? s.trimEnd() + '\n' : '')),
+  /** Start from the learner's own program from the step before, for building up a project. */
+  continues: z.boolean().default(false),
 });
 
 export const stepSchema = z.discriminatedUnion('type', [predict, trace, arrange, fill, fix, write]);
 
-export const lessonSchema = z.strictObject({
-  id,
-  title: prose,
-  minutes: z.number().int().min(5).max(10),
-  /** The single idea the lesson teaches. */
-  idea: prose,
-  steps: z.array(stepSchema).min(6).max(10),
-  recap: z.array(prose).min(2).max(4),
-});
+export const lessonSchema = z
+  .strictObject({
+    id,
+    /** A project ends a unit: one program, built up over a few steps. */
+    kind: z.enum(['lesson', 'project']).default('lesson'),
+    title: prose,
+    minutes: z.number().int(),
+    /** The single idea the lesson teaches, or what the project makes. */
+    idea: prose,
+    steps: z.array(stepSchema),
+    recap: z.array(prose).min(2).max(4),
+  })
+  .superRefine((lesson, context) => {
+    const [size, time] = lesson.kind === 'project' ? [[3, 8], [10, 20]] : [[6, 10], [5, 10]];
+    const within = (value: number, [low, high]: number[]) => value >= low! && value <= high!;
+    if (!within(lesson.steps.length, size!)) context.addIssue(`a ${lesson.kind} has ${size!.join(' to ')} steps`);
+    if (!within(lesson.minutes, time!)) context.addIssue(`a ${lesson.kind} takes ${time!.join(' to ')} minutes`);
+  });
 
 export const courseSchema = z.strictObject({
-  units: z.array(z.strictObject({ id, title: prose, lessons: z.array(id) })).min(1),
+  units: z
+    .array(
+      z.strictObject({
+        id,
+        title: prose,
+        /** How many lessons the unit will have, not counting its project. */
+        planned: z.number().int().positive(),
+        /** Lesson ids in order. The project comes last. */
+        lessons: z.array(id),
+      }),
+    )
+    .min(1),
   /** Concept tag to the plain name shown to the learner. */
   concepts: z.record(id, prose),
 });
 
 export type Lesson = z.infer<typeof lessonSchema>;
 export type Course = z.infer<typeof courseSchema>;
+/** What the course map needs to know about a lesson, without loading all of it. */
+export type LessonCard = Pick<Lesson, 'id' | 'kind' | 'title' | 'minutes'> & { steps: string[] };
+export type CourseMap = Omit<Course, 'units'> & {
+  units: (Omit<Course['units'][number], 'lessons'> & { lessons: LessonCard[] })[];
+};
 export type Step = z.infer<typeof stepSchema>;
 export type StepOf<T extends Step['type']> = Extract<Step, { type: T }>;
 export type CodeStep = StepOf<'arrange' | 'fill' | 'fix' | 'write'>;
