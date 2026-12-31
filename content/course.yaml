@@ -1,0 +1,25 @@
+units:
+  - id: variables-and-types
+    title: Variables and types
+    lessons: [names-for-values]
+  - { id: conditionals, title: Conditionals, lessons: [] }
+  - { id: loops, title: Loops, lessons: [] }
+  - { id: functions, title: Functions, lessons: [] }
+  - { id: strings, title: Strings, lessons: [] }
+  - { id: lists, title: Lists, lessons: [] }
+  - { id: dictionaries, title: Dictionaries, lessons: [] }
+  - { id: debugging-and-errors, title: Debugging and errors, lessons: [] }
+  - { id: modules, title: Modules, lessons: [] }
+  - { id: files, title: Files, lessons: [] }
+  - { id: classes, title: Basic classes, lessons: [] }
+  - { id: automation, title: Automation, lessons: [] }
+
+concepts:
+  naming-a-value: Giving a value a name
+  line-by-line: Python runs one line at a time
+  names-and-text: Names versus text in quotes
+  name-before-use: Making a name before using it
+  using-names: Working with names instead of numbers
+  left-gets-right: Which side of the = is which
+  value-not-formula: A name holds a value, not a formula
+  whole-program: Writing a program from scratch

@@ -1,0 +1,124 @@
+/** Plays any lesson from its data file, so tests never need answers written into them. */
+import { expect, type Page } from '@playwright/test';
+import { readLessons } from '../src/content/read.ts';
+import type { CodeStep, Lesson, Step, StepOf } from '../src/content/schema.ts';
+import { correctAttempts, type Attempt } from '../src/engine/program.ts';
+
+export const lesson: Lesson = readLessons()[0]!.lesson;
+
+export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+export const feedback = (page: Page) => page.locator('.feedback');
+/** Lesson text as it appears on screen, without its formatting marks. */
+export const plainText = (text: string) => text.replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/(^|\s)\*([^*\s][^*]*)\*/g, '$1$2');
+
+export async function openLesson(page: Page) {
+  await page.goto('./');
+  await button(page, 'Start lesson 1').click();
+}
+
+export async function typeProgram(page: Page, code: string) {
+  const editor = page.getByRole('textbox', { name: 'Your program' });
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Delete');
+  // Paste rather than type, so the editor's automatic brackets don't get in the way.
+  await editor.evaluate((element, text) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, code);
+}
+
+export async function enterAttempt(page: Page, step: CodeStep, attempt: Attempt) {
+  if (step.type === 'arrange') {
+    const rows = page.locator('.sortable-row');
+    for (const [position, line] of (attempt as number[]).entries()) {
+      for (;;) {
+        const order = await rows.evaluateAll((all) => all.map((row) => Number((row as HTMLElement).dataset.line)));
+        const at = order.indexOf(line);
+        if (at <= position) break;
+        await rows.nth(at).getByRole('button', { name: /Move up/ }).click();
+      }
+    }
+  } else if (step.type === 'fill') {
+    for (const [index, text] of Object.values(orderedGaps(step, attempt as Record<string, string>)).entries()) {
+      await page.getByLabel(`Gap ${index + 1}`).fill(text);
+    }
+  } else {
+    await typeProgram(page, attempt as string);
+  }
+}
+
+const orderedGaps = (step: StepOf<'fill'>, values: Record<string, string>) =>
+  [...step.template.matchAll(/\[\[(\w+)\]\]/g)].map((match) => values[match[1]!]!);
+
+export type Shot = (name: string) => Promise<void>;
+const noShot: Shot = async () => {};
+
+/** Gets one step wrong in a way the lesson knows about, then right. */
+export async function playStep(page: Page, step: Step, { mistakes = true, shot = noShot } = {}) {
+  await expect(page.locator(`[data-step="${step.id}"]`)).toBeVisible();
+  await shot('start');
+  const expectSay = async (say: string) => {
+    await expect(feedback(page)).toContainText(plainText(say));
+    await shot('wrong');
+  };
+
+  if (step.type === 'predict') {
+    const answer = async (text: string) => {
+      if (step.choices) await page.locator('.choice').filter({ has: page.locator(`input[value="${text}"]`) }).click();
+      else await page.getByLabel('It prints').fill(text);
+      await button(page, 'Check').click();
+    };
+    if (mistakes) {
+      await answer(step.misconceptions[0]!.answer);
+      await expectSay(step.misconceptions[0]!.say);
+    }
+    await answer(step.answer);
+  } else if (step.type === 'trace') {
+    for (const ask of step.asks) {
+      while (!(await page.locator('.ask').isVisible())) {
+        const run = button(page, /^Run line \d+$/);
+        await expect(run).toBeEnabled();
+        const label = await run.textContent();
+        await run.click();
+        await expect(page.locator('.actions').getByText(label!, { exact: true })).toHaveCount(0);
+      }
+      if (mistakes) {
+        await page.getByLabel('Your answer').fill(ask.misconceptions[0]!.answer);
+        await button(page, 'Check').click();
+        await expectSay(ask.misconceptions[0]!.say);
+      }
+      await page.getByLabel('Your answer').fill(await realValue(step, ask));
+      await button(page, 'Check').click();
+      await expect(page.getByText(plainText(ask.question))).toHaveCount(0);
+      await shot('answered');
+    }
+    while (await button(page, /^Run line/).isVisible()) await button(page, /^Run line/).click();
+  } else {
+    if (mistakes) {
+      const mistake = step.misconceptions[0]!;
+      await enterAttempt(page, step, mistake.example);
+      await button(page, 'Check').click();
+      await expectSay(mistake.say);
+    }
+    await enterAttempt(page, step, correctAttempts(step)[0]!);
+    await button(page, 'Check').click();
+  }
+
+  await expect(feedback(page)).toContainText('That’s it');
+  await expect(feedback(page)).toContainText(plainText(step.explain));
+  await shot('right');
+}
+
+/** Works out a trace answer the way a learner could: from the values shown so far. */
+async function realValue(step: StepOf<'trace'>, ask: StepOf<'trace'>['asks'][number]) {
+  const { createRunner } = await import('../tests/python.ts');
+  const { askedValue } = await import('../src/engine/mark.ts');
+  const reply = await (await (runner ??= createRunner()))('trace', { code: step.code });
+  if ('stopped' in reply) throw new Error('The lesson’s own code never finished');
+  return askedValue(ask, reply.moments)!.text;
+}
+let runner: Promise<import('../src/python/protocol.ts').RunPython> | undefined;
+
+export const next = (page: Page) => button(page, /^(Continue|Finish lesson)$/).click();

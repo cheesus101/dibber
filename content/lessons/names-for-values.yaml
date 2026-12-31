@@ -1,0 +1,328 @@
+id: names-for-values
+title: Names for values
+minutes: 8
+idea: The = sign is an instruction. Work out the right side, then give the result the name on the left.
+
+steps:
+  - id: first-look
+    type: predict
+    concept: naming-a-value
+    prompt: This program has two lines. What appears on screen when it runs?
+    code: |
+      photos = 24
+      print(photos)
+    answer: "24"
+    choices: ["photos", "24", "photos = 24", "Nothing"]
+    misconceptions:
+      - answer: photos
+        say: "`print` would show the word itself if it were in quotes. Without them, Python treats `photos` as a name and looks up what it stands for."
+      - answer: photos = 24
+        say: "That’s the first line of the program, not its result. The first line works silently. Only `print` puts anything on screen."
+      - answer: Nothing
+        say: "The first line does run silently. But the second line is `print`, whose whole job is to show something on screen."
+    explain: "The `=` gave the value 24 a name, `photos`. That named value is called a **variable**. Then `print` looked up the name and showed its value."
+    hints:
+      nudge: Which of the two lines sounds as if it shows something?
+      clue: "`print` shows what’s in its brackets. Those brackets hold a name, so ask what that name stands for."
+      worked: "Line 1 makes `photos` stand for 24. Line 2 shows whatever `photos` stands for."
+
+  - id: line-by-line
+    type: trace
+    concept: line-by-line
+    prompt: "Run this program one line at a time and watch the plant labels appear. In Python, `*` means multiply."
+    code: |
+      folders = 3
+      files_each = 12
+      total = folders * files_each
+      print(total)
+    asks:
+      - line: 3
+        variable: total
+        question: "Line 3 is next. What value will `total` get?"
+        misconceptions:
+          - answer: "15"
+            say: "That’s 3 and 12 added together. Look again at the symbol between the names."
+          - answer: folders * files_each
+            say: "Python doesn’t store the sum itself. It works the answer out first, and only then gives it a name."
+          - answer: "312"
+            say: "That’s the digits side by side. These are numbers, so Python does real arithmetic with them."
+          - answer: "0"
+            say: "`total` doesn’t start at 0. It doesn’t exist until this line runs, and it goes straight to the finished answer."
+    explain: "Python runs from top to bottom. On line 3 it worked out the right side first, then gave the answer the name on the left."
+    hints:
+      nudge: Look at the labels already in the soil. Line 3 uses both of them.
+      clue: "Swap each name on the right of the `=` for its value, then do the sum."
+      worked: "`folders` is 3 and `files_each` is 12. Line 3 multiplies them and names the answer `total`."
+
+  - id: quote-marks
+    type: predict
+    concept: names-and-text
+    prompt: "Look closely at line 2, then type exactly what this program prints."
+    code: |
+      status = "online"
+      print("status")
+    answer: status
+    misconceptions:
+      - answer: online
+        say: "That’s what `print(status)` would show. This line has quote marks around the word. What might they change?"
+      - answer: '"status"'
+        say: "Nearly. The quote marks tell Python where text starts and ends. `print` shows the text without them."
+      - answer: '"online"'
+        say: "Check the brackets on line 2. The quote marks there change what Python does with the word."
+      - answer: status = online
+        say: "`print` shows only what’s inside its own brackets, on line 2."
+    explain: "Quote marks mean “this is text, exactly as written”, so Python never looked up the variable. Without them, a word is a name to look up."
+    hints:
+      nudge: Compare the brackets on line 2 with the first program in this lesson. What’s different?
+      clue: Python prints text in quotes exactly as it is. It doesn’t check whether a variable shares its name.
+      worked: "Line 2 prints the text between the quote marks. The variable on line 1 is never used."
+
+  - id: count-rows
+    type: arrange
+    concept: name-before-use
+    prompt: A spreadsheet has 200 rows, and 15 are blank. Arrange the lines so the program prints how many rows hold data.
+    lines:
+      - rows = 200
+      - blank = 15
+      - filled = rows - blank
+      - print(filled)
+    start: [3, 2, 1, 0]
+    alsoWorks:
+      - [1, 0, 2, 3]
+    tests:
+      - name: Prints the number of rows with data
+        output: "185"
+        vars: { filled: 185 }
+    misconceptions:
+      - when: { error: NameError, message: "'filled'" }
+        example: [0, 1, 3, 2]
+        say: "`print` needs `filled`, but no line above it has made `filled` yet. What has to happen first?"
+      - when: { error: NameError, message: "'(rows|blank)'" }
+        example: [0, 2, 1, 3]
+        say: "The subtraction uses two names. Both need to have a value by the time Python reaches that line."
+    explain: "A name has to exist before a line can use it. The first two lines don’t depend on each other, so either can go first."
+    hints:
+      nudge: Which lines could run with nothing above them?
+      clue: "The subtraction needs both `rows` and `blank`. The `print` line needs `filled`. Put each line below everything it needs."
+      worked: "Start with the two lines that hold plain numbers. Then subtract, then print the answer."
+
+  - id: minutes-saved
+    type: fill
+    concept: using-names
+    prompt: "A script saves you 4 minutes each time, and you use it 250 times a year. Fill the gaps to print the minutes saved."
+    template: |
+      minutes = 4
+      uses = 250
+      total = [[sum]]
+      print([[show]])
+    solutions:
+      - { sum: minutes * uses, show: total }
+      - { sum: uses * minutes, show: total }
+      - { sum: (minutes) * (uses), show: minutes * uses }
+    tests:
+      - name: Works for 4 minutes and 250 uses
+        output: "1000"
+        vars: { total: 1000 }
+      - name: Still works when the numbers change
+        given: { minutes: 7, uses: 30 }
+        output: "210"
+        vars: { total: 210 }
+    misconceptions:
+      - when: { output: total }
+        example: { sum: minutes * uses, show: '"total"' }
+        say: "Your sum is fine, but the quote marks make `print` show the word itself instead of looking up its value."
+      - when: { vars: { total: 1000 }, code: 'total\s*=\s*[\d\s*]+$' }
+        example: { sum: "4 * 250", show: total }
+        say: "Right for today’s numbers. But if you edit line 1 or 2, line 3 won’t notice. Use the names, and it will."
+      - when: { vars: { total: 254 } }
+        example: { sum: minutes + uses, show: total }
+        say: "That adds 4 and 250. You save 4 minutes *every* time, 250 times over. Which symbol does that?"
+      - when: { error: SyntaxError, code: '\d*\s*[x×]\s*\w' }
+        example: { sum: minutes x uses, show: total }
+        say: "On paper `x` means multiply. In Python it’s just a letter, so use `*`."
+      - when: { error: SyntaxError, code: 'print\(print' }
+        example: { sum: minutes * uses, show: "print(total" }
+        say: "`print` and its brackets are already there. The gap only needs the thing to show."
+    explain: "Names let a program cope with change. Edit one number at the top, and every line that uses its name keeps up."
+    hints:
+      nudge: The two values you need already have names. You don’t have to type any numbers.
+      clue: "The first gap multiplies two names using `*`. The second gap is the name of the answer."
+      worked: "Multiply `minutes` by `uses` in the first gap. Line 3 names the answer `total`, so print that."
+
+  - id: which-side
+    type: fix
+    concept: left-gets-right
+    prompt: "This should print how many MB you’ve used, but Python refuses to run it. Press Run, read the message, then mend the program."
+    starter: |
+      download = 350
+      40 = upload
+      total = download + upload
+      print(total)
+    solutions:
+      - |
+        download = 350
+        upload = 40
+        total = download + upload
+        print(total)
+      - |
+        upload = 40
+        download = 350
+        total = upload + download
+        print(total)
+      - |
+        download, upload = 350, 40
+        total = download + upload
+        print(total)
+    tests:
+      - name: Prints the total for 350 and 40
+        output: "390"
+        vars: { total: 390 }
+      - name: Still works when the numbers change
+        given: { download: 1200, upload: 75 }
+        output: "1275"
+        vars: { total: 1275 }
+    misconceptions:
+      - when: { error: SyntaxError, code: '^\s*\d+\s*=[^=]' }
+        example: |
+          download = 350
+          40 = upload
+          total = upload + download
+          print(total)
+        say: "In maths, `40 = upload` and `upload = 40` mean the same. In Python they don’t. Which side does the name go on?"
+      - when: { error: NameError, message: "'upload'", code: "==" }
+        example: |
+          download = 350
+          40 == upload
+          total = download + upload
+          print(total)
+        say: "Python’s tip was a red herring. `==` asks whether two things are equal, but here you want to give `upload` a value."
+      - when: { error: NameError, message: "'upload'" }
+        example: |
+          download = 350
+          total = download + upload
+          print(total)
+        say: "Line 2 was broken, but it was there for a reason. Without it, `upload` has no value for the sum to use."
+    explain: "Read `=` as “gets”: `upload` gets 40. The name being set always goes on the left, and the value on the right."
+    hints:
+      nudge: Compare line 2 with line 1. One of them works.
+      clue: "`=` isn’t the equals sign from maths. It’s an instruction with a direction: the name on the left gets the value on the right."
+      worked: "Line 2 has its name and value the wrong way round. Swap them so it matches line 1."
+
+  - id: not-a-formula
+    type: trace
+    concept: value-not-formula
+    prompt: "Here `price` gets a value twice. If this were a spreadsheet, `cost` would be a formula. Does it behave like one?"
+    code: |
+      price = 10
+      cost = price * 3
+      price = 20
+      print(cost)
+    asks:
+      - line: 3
+        variable: price
+        question: "Line 3 is next. What will `price` be afterwards?"
+        misconceptions:
+          - answer: "10"
+            say: "A name can be given a new value at any time. When that happens, the old one is dropped."
+          - answer: "30"
+            say: "The values don’t add up or pile on. The name simply moves to the new value."
+          - answer: 10, 20
+            say: "A name stands for one value at a time, so only one of these can be left."
+      - line: 4
+        question: "Now line 4. What will it print?"
+        misconceptions:
+          - answer: "60"
+            say: "A spreadsheet would say that. But `cost` was worked out back on line 2. Has anything told Python to do it again?"
+          - answer: price * 3
+            say: "`cost` never held the sum itself. Line 2 worked out a number, and that number is what got the name."
+          - answer: cost
+            say: "There are no quote marks around `cost`, so Python looks up its value. Check its label."
+    explain: "Line 2 stored a finished number, not a formula. Changing `price` later doesn’t touch it. To update `cost`, you’d run the sum again."
+    hints:
+      nudge: Check which labels change on each line, and which stay put.
+      clue: "Line 2 ran once, while `price` was still 10. No line after it mentions `cost =`."
+      worked: "Line 3 gives `price` the new value 20. `cost` keeps the value it got on line 2, which was 10 times 3."
+
+  - id: storage-used
+    type: write
+    concept: whole-program
+    prompt: "You have 900 photos of 5 MB each, plus 2000 MB of video. Print the total MB. Name your starting values `photos`, `photo_mb` and `video_mb`."
+    starter: |
+      # Your program goes here
+    solutions:
+      - |
+        photos = 900
+        photo_mb = 5
+        video_mb = 2000
+        total = photos * photo_mb + video_mb
+        print(total)
+      - |
+        video_mb = 2000
+        photo_mb = 5
+        photos = 900
+        print(video_mb + (photo_mb * photos))
+      - |
+        photos, photo_mb, video_mb = 900, 5, 2000
+        used = photos * photo_mb
+        used = used + video_mb
+        print(used)
+      - |
+        photos = 900
+        photo_mb = 5.0
+        video_mb = 2000
+        all_photos = photo_mb * photos
+        print(all_photos + video_mb)
+    tests:
+      - name: Prints the right total
+        output: "6500"
+      - name: Still works when the numbers change
+        given: { photos: 10, photo_mb: 3, video_mb: 100 }
+        output: "130"
+    misconceptions:
+      - when: { output: "1804500" }
+        example: |
+          photos = 900
+          photo_mb = 5
+          video_mb = 2000
+          total = photos * (photo_mb + video_mb)
+          print(total)
+        say: "The brackets add the video to every single photo. The video should only be counted once."
+      - when: { output: "4500" }
+        example: |
+          photos = 900
+          photo_mb = 5
+          video_mb = 2000
+          print(photos * photo_mb)
+        say: "That’s the photos on their own. What about the video?"
+      - when: { output: "2905" }
+        example: |
+          photos = 900
+          photo_mb = 5
+          video_mb = 2000
+          print(photos + photo_mb + video_mb)
+        say: "This adds the *number* of photos to their size. To get the space all the photos take, you need a different symbol."
+      - when: { error: SyntaxError, code: '=\s*\d+\s*MB' }
+        example: |
+          photos = 900
+          photo_mb = 5 MB
+          video_mb = 2000 MB
+          print(photos * photo_mb + video_mb)
+        say: "Python only wants the number. Units like MB belong in the name, which is why it’s called `photo_mb`."
+      - when: { error: TypeError, code: '\d,\d{3}' }
+        example: |
+          photos = 900
+          photo_mb = 5
+          video_mb = 2,000
+          print(photos * photo_mb + video_mb)
+        say: "Leave the comma out of big numbers. Python reads `2,000` as two separate values, 2 and 0."
+    explain: "That’s a whole program: name what you know, work out what you don’t, show the answer. Most useful scripts follow the same pattern."
+    hints:
+      nudge: Start with three lines, each giving one number from the task a name.
+      clue: "The photos take up `photos` times `photo_mb`. Add the video to that, then print the result."
+      worked: "Name the three values, multiply for the photos, add the video, and print the answer. Python multiplies before it adds, as in maths."
+
+recap:
+  - "`=` works out the right side, then names the result with the left."
+  - Python runs from top to bottom, so make a name before you use it.
+  - A name in quotes is only text. Without quotes, Python looks up its value.
+  - A name holds a finished value. It won’t update by itself.
