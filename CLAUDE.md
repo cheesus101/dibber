@@ -29,6 +29,11 @@ New to Python, comfortable with logic and maths. Wants to write useful scripts
 and automate tasks: files and folders, spreadsheets and CSVs, web data. Has
 15 minutes a day, on a phone and a laptop.
 
+The phone is Android, so check Chrome at phone size first. Keep Safari working too.
+
+The owner wants their email address kept private. Never put it in a
+commit, a file or anything else on GitHub.
+
 ## Teaching rules
 
 1. Problem first, explanation second. `prompt` never teaches the answer.
