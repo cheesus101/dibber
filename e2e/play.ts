@@ -16,17 +16,26 @@ export async function openLesson(page: Page) {
   await button(page, 'Start lesson 1').click();
 }
 
-export async function typeProgram(page: Page, code: string) {
+/** Selects everything the way a phone's "Select All" does. Keyboard shortcuts differ between systems. */
+export async function selectAll(page: Page) {
   const editor = page.getByRole('textbox', { name: 'Your program' });
   await editor.click();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.press('Delete');
+  await editor.evaluate((element) => {
+    getSelection()!.selectAllChildren(element);
+    // Give the editor a moment to notice.
+    return new Promise((resolve) => setTimeout(resolve, 100));
+  });
+}
+
+export async function typeProgram(page: Page, code: string) {
+  await selectAll(page);
   // Paste rather than type, so the editor's automatic brackets don't get in the way.
-  await editor.evaluate((element, text) => {
+  await page.getByRole('textbox', { name: 'Your program' }).evaluate((element, text) => {
     const data = new DataTransfer();
     data.setData('text/plain', text);
     element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
   }, code);
+  await expect.poll(async () => (await page.locator('.cm-line').allTextContents()).join('\n')).toBe(code);
 }
 
 export async function enterAttempt(page: Page, step: CodeStep, attempt: Attempt) {

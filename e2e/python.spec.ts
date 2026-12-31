@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { button, feedback, lesson, next, openLesson, playStep, typeProgram } from './play.ts';
+import { button, feedback, lesson, next, openLesson, playStep, selectAll, typeProgram } from './play.ts';
 import { correctAttempts } from '../src/engine/program.ts';
 import type { StepOf } from '../src/content/schema.ts';
 
@@ -27,6 +27,32 @@ test('a program that never ends is stopped, and Python comes back', async ({ pag
   await typeProgram(page, correctAttempts(last)[0] as string);
   await button(page, 'Check').click();
   await expect(feedback(page)).toContainText('That’s it');
+});
+
+test('code can be typed by hand and with the symbol keys', async ({ page, hasTouch }) => {
+  await openLesson(page);
+  for (const step of lesson.steps.slice(0, -1)) {
+    await playStep(page, step, { mistakes: false });
+    await next(page);
+  }
+  await selectAll(page);
+  // Brackets and quotes close themselves, and typing the closing one steps over it.
+  const type = (text: string) => page.keyboard.type(text, { delay: 40 });
+  const enter = () => page.keyboard.press('Enter').then(() => page.waitForTimeout(300));
+  await type('word = "hello"');
+  await enter();
+  await type('print(word)');
+  if (hasTouch) {
+    await enter();
+    await type('print');
+    await button(page, 'open bracket').tap();
+    await type('3');
+    await button(page, 'asterisk').tap();
+    await type('4');
+    await button(page, 'close bracket').tap();
+  }
+  await button(page, 'Run').click();
+  await expect(page.locator('.screen')).toHaveText(hasTouch ? /^hello\s+12\s*$/ : /^hello\s*$/);
 });
 
 test('the lesson works without a connection after the first visit', async ({ page, context, browserName }) => {
